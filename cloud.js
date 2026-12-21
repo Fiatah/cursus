@@ -1,4 +1,4 @@
-/* Comptes (Supabase) + génération (API Claude avec la clé de chaque utilisateur). */
+/* Comptes (Supabase) + génération (Gemini, OpenAI ou Claude, avec la clé de chaque utilisateur). */
 (() => {
 'use strict';
 const C = window.CURSUS_CONFIG || {};
@@ -61,19 +61,50 @@ async function login() {
   return { sb, user };
 }
 const session = login();
-const keyName = async () => 'cursus-key-' + (await session).user.id;
-const getKey = async () => { try { return localStorage.getItem(await keyName()) || ''; } catch (e) { return ''; } };
+const AI = {
+  gemini: { name: 'Gemini (Google)', note: 'Offre gratuite, sans carte bancaire, avec des limites. En gratuit, Google peut utiliser tes textes : n’y mets rien de confidentiel.', url: 'https://aistudio.google.com/apikey',
+    steps: ['Ouvre le site et connecte-toi avec ton compte Google.', 'Clique sur « Create API key ».', 'Copie la clé et colle-la ci-dessous.'] },
+  openai: { name: 'ChatGPT (OpenAI)', note: 'Payant à l’usage, séparé de l’abonnement ChatGPT.', url: 'https://platform.openai.com/api-keys',
+    steps: ['Ouvre le site et crée un compte ou connecte-toi.', 'Ajoute du crédit dans « Billing ».', 'Clique sur « Create new secret key », copie-la et colle-la ci-dessous.'] },
+  claude: { name: 'Claude (Anthropic)', note: 'Payant à l’usage, séparé de l’abonnement Claude.', url: 'https://console.anthropic.com/settings/keys',
+    steps: ['Ouvre le site et crée un compte ou connecte-toi.', 'Ajoute du crédit dans « Billing ».', 'Clique sur « Create Key », copie-la et colle-la ci-dessous.'] }
+};
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { return ''; } };
+const keyName = (ai, uid) => 'cursus-key-' + ai + '-' + uid;
+async function current() {
+  const uid = (await session).user.id;
+  const old = store('cursus-key-' + uid);
+  if (old) { store(keyName('claude', uid), old); store('cursus-key-' + uid, ''); }
+  const ai = store('cursus-ai-' + uid) || (old ? 'claude' : 'gemini');
+  return { ai, key: store(keyName(ai, uid)) };
+}
+async function settings() {
+  const uid = (await session).user.id;
+  const { ai } = await current();
+  const p = panel('<h2>Choisis ton IA</h2><select id="ai">' + Object.entries(AI).map(([id, a]) => '<option value="' + id + '">' + a.name + '</option>').join('') + '</select><div id="help"></div><input type="password" id="k" placeholder="Colle ta clé ici" autocomplete="off"><button id="ok">Enregistrer</button><button id="rm">Supprimer la clé</button><button id="no">Fermer</button><p id="msg" role="alert"></p>');
+  const sel = p.querySelector('#ai');
+  sel.style.cssText = 'font:16px inherit;padding:10px';
+  sel.value = ai;
+  const show = () => {
+    const a = AI[sel.value];
+    p.querySelector('#help').innerHTML = '<p>' + a.note + '</p><ol>' + a.steps.map(t => '<li>' + t + '</li>').join('') + '</ol><p><a href="' + a.url + '" target="_blank" rel="noopener">Obtenir ma clé</a></p><p>' + (store(keyName(sel.value, uid)) ? 'Une clé est déjà enregistrée dans ce navigateur.' : 'La clé reste dans ce navigateur. Ne la partage avec personne.') + '</p>';
+    p.querySelector('#msg').textContent = '';
+  };
+  sel.onchange = show; show();
+  p.querySelector('#ok').onclick = () => {
+    const v = p.querySelector('#k').value.trim();
+    if (!v && !store(keyName(sel.value, uid))) { p.querySelector('#msg').textContent = 'Colle d’abord ta clé.'; return; }
+    if (v) store(keyName(sel.value, uid), v);
+    store('cursus-ai-' + uid, sel.value); p.remove();
+  };
+  p.querySelector('#rm').onclick = () => { store(keyName(sel.value, uid), ''); show(); };
+  p.querySelector('#no').onclick = () => p.remove();
+}
 
 function addButtons(sb, user) {
   const head = document.querySelector('header.top');
   const add = (label, fn) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.onclick = fn; head.appendChild(b); };
-  add('Clé IA', async () => {
-    const p = panel('<h2>Ta clé API Claude</h2><p>Elle reste dans ce navigateur, pour ton compte. Chaque génération est facturée sur ton compte API.</p><input type="password" id="k" placeholder="sk-ant-…" autocomplete="off"><button id="ok">Enregistrer</button><button id="rm">Supprimer la clé</button><button id="no">Fermer</button>');
-    const name = 'cursus-key-' + user.id;
-    p.querySelector('#ok').onclick = () => { const v = p.querySelector('#k').value.trim(); if (v) localStorage.setItem(name, v); p.remove(); };
-    p.querySelector('#rm').onclick = () => { localStorage.removeItem(name); p.remove(); };
-    p.querySelector('#no').onclick = () => p.remove();
-  });
+  add('Mon IA', settings);
   add('Se déconnecter', async () => { await sb.auth.signOut(); location.hash = ''; location.reload(); });
 }
 
@@ -101,29 +132,49 @@ const wait = (s, signal) => new Promise((ok, ko) => {
   if (signal) signal.addEventListener('abort', () => { clearTimeout(t); ko(fail('cancelled')); }, { once: true });
 });
 
-async function sample(prompt, o = {}) {
-  const key = await getKey();
-  if (!key) throw fail('no_key', 'Ajoute ta clé API avec le bouton « Clé IA », puis relance.');
-  const body = { model: C.model, max_tokens: 8000, messages: [{ role: 'user', content: prompt }] };
+function request(ai, key, prompt, o) {
+  const json = { 'content-type': 'application/json' };
+  if (ai === 'gemini') return {
+    url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+    headers: { ...json, 'x-goog-api-key': key },
+    body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 16000 } },
+    read: d => ((((d.candidates || [])[0] || {}).content || {}).parts || []).filter(x => !x.thought).map(x => x.text || '').join('')
+  };
+  if (ai === 'openai') return {
+    url: 'https://api.openai.com/v1/chat/completions',
+    headers: { ...json, authorization: 'Bearer ' + key },
+    body: { model: 'gpt-6.1-terra', max_completion_tokens: 16000, messages: [{ role: 'user', content: prompt }] },
+    read: d => d.choices[0].message.content || ''
+  };
+  const body = { model: C.model || 'claude-sonnet-5-6', max_tokens: 8000, messages: [{ role: 'user', content: prompt }] };
   if (o.webSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }];
+  return {
+    url: 'https://api.anthropic.com/v1/messages', body,
+    headers: { ...json, 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    read: d => d.content.filter(b => b.type === 'text').map(b => b.text).join('')
+  };
+}
+
+async function sample(prompt, o = {}) {
+  const { ai, key } = await current();
+  if (!key) { settings(); throw fail('no_key', 'Choisis ton IA et ajoute ta clé, puis relance.'); }
+  const r = request(ai, key, prompt, o);
   for (let attempt = 0; ; attempt++) {
     let res, out;
     try {
-      res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST', signal: o.signal, body: JSON.stringify(body),
-        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }
-      });
+      res = await fetch(r.url, { method: 'POST', signal: o.signal, headers: r.headers, body: JSON.stringify(r.body) });
       out = await res.json();
     } catch (e) {
       if (e.name === 'AbortError') throw fail('cancelled');
-      throw fail('network', 'Connexion à Claude impossible. Vérifie ta connexion puis relance.');
+      throw fail('network', 'Connexion à l’IA impossible. Vérifie ta connexion puis relance.');
     }
-    if (res.ok) return { text: out.content.filter(b => b.type === 'text').map(b => b.text).join('') };
+    if (res.ok) return { text: r.read(out) };
     const busy = res.status === 429 || res.status >= 500;
     if (busy && attempt < 3) { await wait(Math.min(Number(res.headers.get('retry-after')) || 15 * (attempt + 1), 90), o.signal); continue; }
     if (busy) throw fail('rate_limited');
-    if (res.status === 401) throw fail('bad_key', 'Clé API refusée. Corrige-la avec le bouton « Clé IA ».');
-    throw fail('api', 'Erreur de l’API : ' + ((out.error && out.error.message) || res.status));
+    const detail = (out.error && out.error.message) || res.status;
+    if (res.status === 401 || res.status === 403) throw fail('bad_key', 'Clé refusée. Vérifie-la avec le bouton « Mon IA ».');
+    throw fail('api', 'Erreur de l’IA : ' + detail);
   }
 }
 sample.json = async (prompt, o) => {
@@ -132,7 +183,7 @@ sample.json = async (prompt, o) => {
   const end = text.lastIndexOf(text[start] === '[' ? ']' : '}');
   try { return JSON.parse(text.slice(start, end + 1)); } catch (e) { throw fail('invalid_json'); }
 };
-sample.limits = async () => ({ webSearch: true });
+sample.limits = async () => ({ webSearch: (await current()).ai === 'claude' });
 
 const api = {
   user: { id: async () => (await session).user.id },

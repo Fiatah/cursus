@@ -14,8 +14,7 @@
 L'envoi d'e-mails intégré à Supabase est très limité. Pour ouvrir le site à d'autres personnes, configure un service SMTP dans Supabase.
 
 ## 3. Génération par IA
-Chaque utilisateur crée une clé sur https://console.anthropic.com, ajoute du crédit, puis la colle via le bouton **Clé IA**.
-La clé reste dans son navigateur. L'API est facturée à part de l'abonnement Claude.
+Chaque utilisateur clique sur **Mon IA**, choisit Gemini, ChatGPT ou Claude, puis suit les étapes pour obtenir sa clé. La clé reste dans son navigateur.
 
 ## À tester
 Crée deux comptes et vérifie que chacun ne voit que ses cours.

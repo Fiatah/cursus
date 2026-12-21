@@ -459,16 +459,16 @@ async function readFileText(file) {
   throw new Error('format');
 }
 
-/* ---------- Claude : questions et rapports ---------- */
+/* ---------- l’IA : questions et rapports ---------- */
 const ERR = {
-  not_granted: "L'accès à Claude a été refusé pour cette page. Autorise-le pour générer des questions et des rapports.",
+  not_granted: "L'accès à l’IA a été refusé pour cette page. Autorise-le pour générer des questions et des rapports.",
   rate_limited: "Trop de demandes ou limite d'usage atteinte. Réessaie dans quelques minutes.",
-  invalid_json: "La réponse de Claude était incomplète. Relance l'action.",
-  empty_completion: "Claude n'a rien produit. Relance l'action.",
+  invalid_json: "La réponse de l’IA était incomplète. Relance l'action.",
+  empty_completion: "L’IA n'a rien produit. Relance l'action.",
   prompt_too_large: 'Le texte à analyser est trop long.',
-  sampling_disabled: "Claude n'est pas disponible pour ce compte.",
+  sampling_disabled: "L’IA n'est pas disponible pour ce compte.",
   session_expired: 'Ta session a expiré. Reconnecte-toi puis relance.',
-  no_sample: "La génération par Claude n'est pas disponible dans cet affichage. Ouvre la page dans Claude pour l'utiliser."
+  no_sample: "La génération par l’IA n'est pas disponible dans cet affichage. Ouvre la page dans l’IA pour l'utiliser."
 };
 const showErr = e => { if (e && e.code === 'cancelled') return; S.err = ERR[e && e.code] || (e && e.message) || "Quelque chose n'a pas fonctionné. Réessaie."; };
 async function askJson(prompt, ctl, extra) {
@@ -508,17 +508,17 @@ async function prepareQuiz(kind, id) {
   S.err = '';
   try {
     if (kind === 'day') {
-      setBusy('Claude prépare l\'interro du jour…', ctl);
+      setBusy('L’IA prépare l\'interro du jour…', ctl);
       doc.quiz = await genQuestions(clip(doc.text, 24000), Q_DAY, 'interro du jour sur « ' + doc.title + ' »', ctl);
     } else if (kind === 'week') {
-      setBusy('Claude prépare l\'interro de la semaine…', ctl);
+      setBusy('L’IA prépare l\'interro de la semaine…', ctl);
       doc.quiz = await genQuestions(weekText(c, doc.n, 24000), Q_WEEK, 'interro hebdomadaire couvrant plusieurs jours du cours', ctl);
     } else {
       const W = weekCount(c), per = clamp(Math.ceil(Q_EXAM / W), 3, 8);
       doc.parts = doc.parts || {};
       for (let w = 1; w <= W; w++) {
         if (doc.parts[w]) continue;
-        setBusy('Claude prépare l\'examen… partie ' + w + ' sur ' + W, ctl);
+        setBusy('L’IA prépare l\'examen… partie ' + w + ' sur ' + W, ctl);
         doc.parts[w] = (await genQuestions(weekText(c, w, 18000), per, 'examen final, partie ' + w + ' sur ' + W, ctl)).map(q => Object.assign(q, { wk: w }));
         await save(id);
       }
@@ -547,7 +547,7 @@ async function submitQuiz() {
 }
 async function genReport(cid) {
   const c = getCourse(cid), sc = scoresOf(c), ctl = new AbortController();
-  S.err = ''; setBusy('Claude rédige le rapport du cours…', ctl);
+  S.err = ''; setBusy('L’IA rédige le rapport du cours…', ctl);
   const wrong = [];
   const collect = (doc, scope) => { if (doc && doc.attempt) doc.quiz.forEach((q, i) => { if (doc.attempt.answers[i] !== q.answer && wrong.length < 30) wrong.push({ scope, question: q.q, bonne_reponse: q.options[q.answer], reponse_donnee: q.options[doc.attempt.answers[i]] ?? 'aucune' }); }); };
   for (let n = 1; n <= c.N; n++) collect(dayDoc(cid, n), 'Jour ' + n + ' — ' + dayDoc(cid, n).title);
@@ -565,7 +565,7 @@ async function genReport(cid) {
 }
 async function genCursus(kid) {
   const K = getCursus(kid), ctl = new AbortController(), st = cursusStats(K);
-  S.err = ''; setBusy('Claude analyse ton cursus…', ctl);
+  S.err = ''; setBusy('L’IA analyse ton cursus…', ctl);
   const data = { cursus: K.title, objectif: K.goal || K.title, note_cursus: st.score === null ? null : round(st.score), cours: st.rows.map(r => ({ titre: r.c.title, coefficient: r.coef, termine: r.sc.finished, note: r.sc.final === null ? null : round(r.sc.final), lacunes: r.c.report ? r.c.report.lacunes : [] })) };
   const prompt = 'Tu es un mentor de carrière. Voici l\'avancement d\'un apprenant dans un cursus de formation (objectif : ' + (K.goal || K.title) + '). Évalue où il en est de façon honnête et utile, en français.\n' +
     'Réponds uniquement par un objet JSON : {"niveau":"2 à 3 phrases sur le niveau global actuel","forces":["..."],"priorites":["cours ou notions à travailler en premier, avec la raison"],"manquants":["compétences clés de l\'objectif non encore couvertes par un cours du cursus"],"prochaine_etape":"une phrase"}\n\nDONNÉES :\n' + JSON.stringify(data);
@@ -582,7 +582,7 @@ const hasText = (c, a, b) => { for (let n = a; n <= b; n++) { const d = dayDoc(c
 function manualState(c) { let have = 0; for (let n = 1; n <= c.N; n++) { const d = dayDoc(c.cid, n); if (d && d.text) have++; } return { have, total: c.N, complete: have === c.N }; }
 function manualBanner(c) {
   const m = manualState(c); if (m.complete) return '';
-  return '<div class="notice"><span><b>Manuel à rédiger.</b> ' + m.have + ' leçon' + (m.have > 1 ? 's' : '') + ' prête' + (m.have > 1 ? 's' : '') + ' sur ' + m.total + '. Claude écrit une leçon par jour d\'étude, environ une minute chacune.</span><button class="btn primary small" data-act="writeManual" data-id="' + c.cid + '"' + (S.sample === null ? ' disabled' : '') + '>' + (m.have ? 'Reprendre la rédaction' : 'Rédiger le manuel avec l\'IA') + '</button></div>';
+  return '<div class="notice"><span><b>Manuel à rédiger.</b> ' + m.have + ' leçon' + (m.have > 1 ? 's' : '') + ' prête' + (m.have > 1 ? 's' : '') + ' sur ' + m.total + '. L’IA écrit une leçon par jour d\'étude, environ une minute chacune.</span><button class="btn primary small" data-act="writeManual" data-id="' + c.cid + '"' + (S.sample === null ? ' disabled' : '') + '>' + (m.have ? 'Reprendre la rédaction' : 'Rédiger le manuel avec l\'IA') + '</button></div>';
 }
 const dayAfter = d => { const x = parseYmd(d); x.setDate(x.getDate() + 1); return ymd(x); };
 function nextStart(kid) {
@@ -599,7 +599,7 @@ async function makeCourseShell(o) {
 }
 async function genPlan(kid) {
   const K = getCursus(kid), ctl = new AbortController();
-  S.err = ''; setBusy('Claude construit le plan de formation…', ctl);
+  S.err = ''; setBusy('L’IA construit le plan de formation…', ctl);
   const existing = courses().filter(c => c.kid === kid).map(c => c.title);
   const prompt = 'Tu es un conseiller de formation. Objectif de l\'apprenant : ' + (K.goal || K.title) + '. Cursus : « ' + K.title + ' ». Niveau de départ : ' + S.planLevel + '.\n' +
     'Cours déjà dans le cursus (ne les répète pas) : ' + (existing.length ? existing.join(' ; ') : 'aucun') + '.\n' +
@@ -672,7 +672,7 @@ async function createAICourse() {
 }
 function vPlanBuilder(K, st) {
   const P = S.plan && S.plan.kid === K.kid ? S.plan : null, pending = st.rows.filter(r => !manualState(r.c).complete).length, off = S.sample === null ? ' disabled' : '';
-  let h = '<section class="card stack"><h2>Construire avec l\'IA</h2><p class="muted">Dis ce que tu veux atteindre : Claude propose les cours à suivre dans l\'ordre, puis rédige chaque manuel jour par jour. Il ne peut pas importer un cours existant depuis un site ; il écrit des manuels originaux.</p>' + noClaudeNote() +
+  let h = '<section class="card stack"><h2>Construire avec l\'IA</h2><p class="muted">Dis ce que tu veux atteindre : l’IA propose les cours à suivre dans l\'ordre, puis rédige chaque manuel jour par jour. Il ne peut pas importer un cours existant depuis un site ; il écrit des manuels originaux.</p>' + noClaudeNote() +
     '<div class="row"><div class="field"><label for="plan-level">Ton niveau de départ</label><select id="plan-level">' + ['Débutant', 'Intermédiaire', 'Avancé'].map(l => '<option' + (S.planLevel === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
     '<button class="btn primary" data-act="genPlan" data-id="' + K.kid + '" style="align-self:flex-end"' + off + '>' + (P ? 'Proposer un autre plan' : 'Proposer un plan de formation') + '</button>' +
     (pending ? '<button class="btn" data-act="writeAll" data-id="' + K.kid + '" style="align-self:flex-end"' + off + '>Rédiger les manuels manquants (' + pending + ')</button>' : '') + '</div>';
@@ -681,7 +681,7 @@ function vPlanBuilder(K, st) {
       '<label class="small muted" for="plan-c-' + i + '">Coef</label><input type="number" id="plan-c-' + i + '" data-plan-coef="' + i + '" min="0.5" step="0.5" value="' + it.coef + '" style="width:76px">' +
       '<label class="small muted" for="plan-d-' + i + '">Jours</label><input type="number" id="plan-d-' + i + '" data-plan-days="' + i + '" min="3" max="45" value="' + it.days + '" style="width:76px"></div>').join('') + '</div>';
     if (P.sources.length) h += '<p class="small muted">Sources consultées : ' + P.sources.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title) + '</a>').join(' · ') + '</p>';
-    h += '<p class="small muted">Les cours sont planifiés l\'un après l\'autre. Les manuels sont rédigés ensuite par Claude.</p><div class="row"><button class="btn primary" data-act="createPlan">Créer les cours cochés</button><button class="btn" data-act="cancelPlan">Annuler</button></div>';
+    h += '<p class="small muted">Les cours sont planifiés l\'un après l\'autre. Les manuels sont rédigés ensuite par l’IA.</p><div class="row"><button class="btn primary" data-act="createPlan">Créer les cours cochés</button><button class="btn" data-act="cancelPlan">Annuler</button></div>';
   }
   return h + '</section>';
 }
@@ -754,7 +754,7 @@ function vCourse(cid) {
 }
 const vMissing = () => head('Introuvable', 'Ce cours ou cette séance n\'existe plus.', ['#cursus', 'Mes cursus']);
 
-function noClaudeNote() { return S.sample === null ? '<div class="notice"><span>La génération des questions passe par Claude, qui n\'est pas disponible dans cet affichage. Les leçons restent consultables.</span></div>' : ''; }
+function noClaudeNote() { return S.sample === null ? '<div class="notice"><span>La génération des questions passe par l’IA, qui n\'est pas disponible dans cet affichage. Les leçons restent consultables.</span></div>' : ''; }
 
 function vDay(cid, n) {
   const c = getCourse(cid), d = dayDoc(cid, n); if (!c || !d) return vMissing();
@@ -825,9 +825,9 @@ function vReport(cid) {
   h += '<section class="card stack"><h2>Résultats par épreuve</h2>' + chart(items) + '</section>';
   const weak = sc.days.map((v, i) => ({ v, i })).filter(x => x.v !== null && x.v < 60);
   if (weak.length) h += '<section class="card stack"><h2>À retravailler</h2><ul class="plain">' + weak.map(x => '<li><a href="#j-' + cid + '-' + (x.i + 1) + '">Jour ' + (x.i + 1) + ' · ' + esc(dayDoc(cid, x.i + 1).title) + '</a> <span class="num muted">' + pc(x.v) + '</span></li>').join('') + '</ul></section>';
-  h += '<section class="card stack"><h2>Analyse de Claude</h2>';
+  h += '<section class="card stack"><h2>Analyse de l’IA</h2>';
   if (r) h += '<p>' + esc(r.resume) + '</p>' + (r.forces.length ? '<div><span class="label">Points forts</span><ul class="plain">' + r.forces.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (r.lacunes.length ? '<div><span class="label">Lacunes</span><ul class="plain">' + r.lacunes.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (r.plan.length ? '<div><span class="label">Plan d\'action</span><ul class="plain">' + r.plan.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (r.verdict ? '<p><b>' + esc(r.verdict) + '</b></p>' : '');
-  else h += '<p class="muted">' + (sc.final === null ? 'Passe au moins une interro pour obtenir une analyse.' : 'Claude lit tes erreurs et rédige un rapport : forces, lacunes et plan d\'action.') + '</p>';
+  else h += '<p class="muted">' + (sc.final === null ? 'Passe au moins une interro pour obtenir une analyse.' : 'L’IA lit tes erreurs et rédige un rapport : forces, lacunes et plan d\'action.') + '</p>';
   h += '<div class="row"><button class="btn primary" data-act="genReport" data-id="' + cid + '"' + (sc.final === null || S.sample === null ? ' disabled' : '') + '>' + (r ? 'Régénérer l\'analyse' : 'Générer l\'analyse') + '</button></div></section>';
   return h;
 }
@@ -861,7 +861,7 @@ function vCursus(kid) {
   const a = K.analysis;
   h += '<section class="card stack"><h2>Analyse du cursus</h2>';
   if (a) h += '<p>' + esc(a.niveau) + '</p>' + (a.forces.length ? '<div><span class="label">Forces</span><ul class="plain">' + a.forces.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (a.priorites.length ? '<div><span class="label">Priorités</span><ul class="plain">' + a.priorites.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (a.manquants.length ? '<div><span class="label">Compétences pas encore couvertes</span><ul class="plain">' + a.manquants.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (a.prochaine_etape ? '<p><b>' + esc(a.prochaine_etape) + '</b></p>' : '');
-  else h += '<p class="muted">Claude croise tes résultats, tes rapports de cours et ton objectif pour te dire quoi travailler ensuite.</p>';
+  else h += '<p class="muted">L’IA croise tes résultats, tes rapports de cours et ton objectif pour te dire quoi travailler ensuite.</p>';
   h += '<div class="row"><button class="btn primary" data-act="genCursus" data-id="' + kid + '"' + (st.score === null || S.sample === null ? ' disabled' : '') + '>' + (a ? 'Mettre à jour l\'analyse' : 'Générer l\'analyse') + '</button>' + (st.score === null ? '<span class="small muted">Disponible après ta première interro.</span>' : '') + '</div></section>';
   h += '<details class="card"><summary><b>Réglages du cursus</b></summary><div class="stack" style="margin-top:14px"><div class="field"><label for="ktitle">Nom</label><input type="text" id="ktitle" data-kid="' + kid + '" maxlength="80" value="' + esc(K.title) + '"></div><div class="field"><label for="kgoal">Objectif</label><input type="text" id="kgoal" data-kid="' + kid + '" maxlength="160" value="' + esc(K.goal || '') + '"></div>' +
     (S.confirmDel === 'k' + kid ? '<div class="row"><span class="small">Supprimer ce cursus, ses cours et tous leurs résultats ?</span><button class="btn danger small" data-act="delCursus" data-id="' + kid + '">Oui, supprimer</button><button class="btn small" data-act="cancelDel">Annuler</button></div>' : '<div><button class="btn small danger" data-act="confirmDelK" data-id="' + kid + '">Supprimer le cursus</button></div>') + '</div></details>';
@@ -879,7 +879,7 @@ function vNew(kid) {
   if (!S.draft) S.draft = newDraft(kid);
   const D = S.draft, ai = D.mode === 'ai';
   const opts = cursusList().map(k => '<option value="' + esc(k.kid) + '"' + (D.kid === k.kid ? ' selected' : '') + '>' + esc(k.title) + '</option>').join('') + '<option value="__new"' + (D.kid === '__new' ? ' selected' : '') + '>Nouveau cursus…</option>';
-  return head('Ajouter un cours', ai ? 'Claude écrit le manuel pour toi, une leçon par jour.' : 'Dépose ton manuel ou colle son texte. Tu verras le découpage avant de valider.', ['#cursus', 'Mes cursus']) +
+  return head('Ajouter un cours', ai ? 'L’IA écrit le manuel pour toi, une leçon par jour.' : 'Dépose ton manuel ou colle son texte. Tu verras le découpage avant de valider.', ['#cursus', 'Mes cursus']) +
     '<section class="card stack"><div class="field"><label for="f-mode">Source du cours</label><select id="f-mode"><option value="file"' + (ai ? '' : ' selected') + '>Déposer ou coller un manuel</option><option value="ai"' + (ai ? ' selected' : '') + '>Générer le manuel avec l\'IA</option></select></div>' +
     '<div class="cols"><div class="field"><label for="f-title">' + (ai ? 'Sujet du cours' : 'Titre du cours') + '</label><input type="text" id="f-title" maxlength="100" value="' + esc(D.title) + '" placeholder="' + (ai ? 'Power BI : de zéro aux tableaux de bord' : 'Manuel Power BI') + '"></div>' +
     '<div class="field"><label for="f-kid">Cursus</label><select id="f-kid">' + opts + '</select></div>' +
@@ -896,7 +896,7 @@ function updatePlan() {
     D.N = clamp(D.N || 7, 3, 45);
     const dates = studyDates(D.start || todayStr(), D.N + 1, D.perWeek);
     box.innerHTML = noClaudeNote() + '<div class="cols"><div class="field"><label for="f-days">Nombre de jours</label><input type="number" id="f-days" min="3" max="45" value="' + D.N + '"></div><div class="field"><label for="f-perweek">Jours d\'étude par semaine</label><select id="f-perweek"><option value="5"' + (D.perWeek === 5 ? ' selected' : '') + '>5 (lundi à vendredi)</option><option value="6"' + (D.perWeek === 6 ? ' selected' : '') + '>6 (lundi à samedi)</option><option value="7"' + (D.perWeek === 7 ? ' selected' : '') + '>7 (tous les jours)</option></select></div><div class="field"><label for="f-start">Début</label><input type="date" id="f-start" value="' + esc(D.start) + '"></div></div>' +
-      '<p class="small muted">Du ' + esc(fmtDate(dates[0])) + ' au ' + esc(fmtDate(dates[D.N - 1])) + ', puis ' + Math.ceil(D.N / D.perWeek) + ' interro(s) de semaine et l\'examen le ' + esc(fmtDate(dates[D.N])) + '. Claude rédige une leçon de 700 à 900 mots par jour, ce qui prend environ une minute par leçon.</p>' +
+      '<p class="small muted">Du ' + esc(fmtDate(dates[0])) + ' au ' + esc(fmtDate(dates[D.N - 1])) + ', puis ' + Math.ceil(D.N / D.perWeek) + ' interro(s) de semaine et l\'examen le ' + esc(fmtDate(dates[D.N])) + '. L’IA rédige une leçon de 700 à 900 mots par jour, ce qui prend environ une minute par leçon.</p>' +
       '<div class="row"><button class="btn primary" data-act="createAI"' + (D.title.trim() && S.sample !== null ? '' : ' disabled') + '>Créer et rédiger le manuel</button>' + (D.title.trim() ? '' : '<span class="small muted">Indique le sujet du cours pour continuer.</span>') + '</div>';
     return;
   }
