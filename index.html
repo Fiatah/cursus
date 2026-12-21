@@ -1,0 +1,1061 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cursus</title>
+<meta name="claude:search" content="Site d'auto-formation en français. On dépose un manuel ou un cours (texte, Word, PDF), il le découpe en jours d'étude, programme des interrogations quotidiennes et hebdomadaires, un examen final, calcule des pourcentages et produit un rapport par cours et un bilan global pour un objectif comme devenir data analyst. Carnet de révision, planificateur d'études, quiz.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  /* Layout: barre de navigation en haut, une colonne de lecture de 920px, cartes à plat séparées par des filets. */
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --ink: #101b2d;
+  --muted: #5a6679;
+  --line: #dce2ec;
+  --accent: #2450d9;
+  --accent-ink: #ffffff;
+  --soft: #e6ecfc;
+  --good: #1b8a57;
+  --good-soft: #def3e8;
+  --warn: #9a6408;
+  --warn-soft: #fbefd3;
+  --bad: #b8322a;
+  --bad-soft: #fbe3e0;
+  --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1320; --surface: #151d2c; --ink: #e6ecf6; --muted: #93a0b5; --line: #263146;
+    --accent: #7c9cff; --accent-ink: #0d1320; --soft: #1a2644;
+    --good: #4cc38a; --good-soft: #14301f; --warn: #e0ac4b; --warn-soft: #33270f;
+    --bad: #f07a6e; --bad-soft: #3a1b18; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1320; --surface: #151d2c; --ink: #e6ecf6; --muted: #93a0b5; --line: #263146;
+  --accent: #7c9cff; --accent-ink: #0d1320; --soft: #1a2644;
+  --good: #4cc38a; --good-soft: #14301f; --warn: #e0ac4b; --warn-soft: #33270f;
+  --bad: #f07a6e; --bad-soft: #3a1b18; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 56px;
+}
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: clamp(26px, 5vw, 36px); font-weight: 700; }
+h2 { font-size: 20px; font-weight: 700; }
+h3 { font-size: 16px; font-weight: 700; }
+p { margin: 0; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 920px; margin: 0 auto; }
+.top { display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; padding: 18px 0 14px; border-bottom: 1px solid var(--line); }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 20px; text-decoration: none; display: flex; align-items: center; gap: 9px; margin-right: auto; }
+.brand i { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); display: block; position: relative; }
+.brand i::after { content: ""; position: absolute; left: 5px; right: 5px; top: 6px; height: 2px; background: var(--accent-ink); box-shadow: 0 5px 0 var(--accent-ink), 0 10px 0 var(--accent-ink); opacity: .9; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav a { text-decoration: none; padding: 7px 12px; border-radius: 8px; color: var(--muted); font-weight: 500; }
+nav a:hover { color: var(--ink); background: var(--soft); }
+nav a[aria-current="page"] { color: var(--accent); background: var(--soft); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); padding: 9px 15px; border-radius: 9px; cursor: pointer; font-weight: 500; text-decoration: none; min-height: 40px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--bad); }
+.btn.small { padding: 5px 10px; min-height: 32px; font-size: 13px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { padding-top: 26px; display: flex; flex-direction: column; gap: 26px; }
+.head { display: flex; flex-direction: column; gap: 6px; }
+.head .sub { color: var(--muted); }
+.crumb { font-size: 13px; color: var(--muted); text-decoration: none; }
+.crumb:hover { color: var(--accent); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.grow { flex: 1 1 0; min-width: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--soft); color: var(--accent); white-space: nowrap; }
+.chip.good { background: var(--good-soft); color: var(--good); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.plain { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.notice { border: 1px solid var(--line); border-left: 4px solid var(--warn); background: var(--surface); padding: 12px 14px; border-radius: 10px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.notice.err { border-left-color: var(--bad); }
+.busy { display: flex; gap: 14px; align-items: center; border: 1px solid var(--accent); background: var(--soft); border-radius: 12px; padding: 14px 16px; }
+.spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: sp .8s linear infinite; flex: none; }
+@keyframes sp { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+
+.list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.item { display: flex; gap: 8px 16px; align-items: center; padding: 13px 16px; text-decoration: none; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.item:first-child { border-top: 0; }
+a.item:hover { background: var(--soft); }
+.item .when { width: 92px; flex: none; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
+.item .what { flex: 1 1 220px; min-width: 0; }
+.item .what b { font-weight: 600; display: block; overflow-wrap: anywhere; }
+.item .what span { color: var(--muted); font-size: 13px; }
+.weekhead { padding: 9px 16px; background: var(--bg); border-top: 1px solid var(--line); }
+.weekhead:first-child { border-top: 0; }
+
+.bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.bar.good > i { background: var(--good); } .bar.warn > i { background: var(--warn); } .bar.bad > i { background: var(--bad); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.course { display: flex; flex-direction: column; gap: 12px; text-decoration: none; }
+a.course:hover { border-color: var(--accent); }
+.big { font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 1; letter-spacing: -0.02em; }
+.scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.score { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.score .v { font-family: var(--font-mono); font-size: 24px; font-weight: 500; }
+.chart { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding: 8px 0 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.chart .col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; flex: 1 0 22px; height: 100%; min-width: 22px; }
+.chart .col i { width: 100%; max-width: 38px; border-radius: 4px 4px 0 0; background: var(--accent); min-height: 3px; display: block; }
+.chart .col i.good { background: var(--good); } .chart .col i.warn { background: var(--warn); } .chart .col i.bad { background: var(--bad); } .chart .col i.none { background: var(--line); }
+.chart .col span { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.axis { display: flex; gap: 6px; padding-top: 4px; overflow: hidden; }
+.axis span { flex: 1 0 22px; min-width: 22px; text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+.lesson { max-width: 68ch; }
+.lesson h1, .lesson h2, .lesson h3 { margin: 1.4em 0 .5em; }
+.lesson h1 { font-size: 24px; } .lesson h2 { font-size: 20px; }
+.lesson p { margin: 0 0 1em; overflow-wrap: anywhere; }
+.lesson ul, .lesson ol { margin: 0 0 1em; padding-left: 1.4em; }
+.lesson li { margin-bottom: .3em; }
+.lesson code { font-family: var(--font-mono); font-size: .9em; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+.lesson pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; margin: 0 0 1em; }
+.lesson pre code { background: none; padding: 0; }
+.lesson .tw { overflow-x: auto; margin-bottom: 1em; }
+.lesson table { border-collapse: collapse; font-size: 14px; }
+.lesson th, .lesson td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.q legend { padding: 0; font-weight: 600; float: left; width: 100%; margin-bottom: 10px; overflow-wrap: anywhere; }
+.q legend + * { clear: both; }
+.qn { display: inline-block; font-family: var(--font-mono); font-size: 12px; background: var(--soft); color: var(--accent); border-radius: 6px; padding: 1px 7px; margin-right: 8px; }
+.opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+.opt:hover { border-color: var(--accent); }
+.opt input { margin-top: 4px; accent-color: var(--accent); }
+.opt span { overflow-wrap: anywhere; min-width: 0; }
+.opt:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+.opt.ok { border-color: var(--good); background: var(--good-soft); }
+.opt.ko { border-color: var(--bad); background: var(--bad-soft); }
+.why { font-size: 14px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; }
+.sticky { position: sticky; bottom: max(10px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; box-shadow: 0 6px 24px rgba(10, 20, 40, .12); }
+
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label { font-weight: 600; font-size: 13.5px; }
+input[type=text], input[type=number], input[type=date], select, textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 9px 11px; min-height: 40px; }
+textarea { min-height: 150px; resize: vertical; font-family: var(--font-mono); font-size: 13px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 20px; text-align: center; background: var(--bg); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.drop.over { border-color: var(--accent); background: var(--soft); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.steps .card h3 { margin-bottom: 6px; }
+.tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.tagx { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 3px 4px 3px 12px; background: var(--surface); font-size: 13.5px; }
+.tagx button { border: 0; background: transparent; cursor: pointer; color: var(--muted); width: 22px; height: 22px; border-radius: 50%; line-height: 1; }
+.tagx button:hover { background: var(--bad-soft); color: var(--bad); }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+details summary { cursor: pointer; font-weight: 600; }
+.cdet summary { list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.cdet summary::-webkit-details-marker { display: none; }
+.cdet summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-left: 4px; flex: none; }
+.cdet[open] summary::after { transform: rotate(-135deg); }
+.cdet { padding: 14px 18px; }
+.mention { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.foot { margin-top: 36px; color: var(--muted); font-size: 12.5px; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#aujourdhui"><i aria-hidden="true"></i>Cursus</a>
+    <nav aria-label="Navigation principale" id="nav">
+      <a href="#aujourdhui" data-r="aujourdhui">Aujourd'hui</a>
+      <a href="#cursus" data-r="cursus">Mes cursus</a>
+    </nav>
+    <a class="btn primary" href="#nouveau">Ajouter un cours</a>
+  </header>
+  <main id="app"><div class="busy"><span class="spin"></span><span>Chargement de ton espace…</span></div></main>
+  <p class="foot" id="foot"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" defer></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- utilitaires ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const words = t => (String(t).trim().match(/\S+/g) || []).length;
+const use = n => (window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayStr = () => ymd(new Date());
+const fmtDate = s => parseYmd(s).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtLong = d => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const round = v => Math.round(v);
+
+const PASS = 50;
+const WEIGHTS = { d: 20, w: 30, e: 50 };
+const Q_DAY = 5, Q_WEEK = 8, Q_EXAM = 24;
+
+/* ---------- stockage ---------- */
+const store = {
+  mode: 'mem', col: null, queue: Promise.resolve(), failed: false,
+  async init() {
+    try {
+      const user = await use('user');
+      const id = user ? await user.id() : null;
+      const db = await use('db');
+      if (db && id) { this.col = db.collection('data/users/' + id); this.mode = 'db'; return; }
+    } catch (e) { /* repli local */ }
+    try { localStorage.setItem('cursus-t', '1'); localStorage.removeItem('cursus-t'); this.mode = 'local'; } catch (e) { this.mode = 'mem'; }
+  },
+  async loadAll() {
+    const docs = {};
+    if (this.mode === 'db') {
+      const snap = await Promise.race([this.col.get(), new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 12000))]);
+      snap.docs.forEach(s => { docs[s.id] = clone(s.data()); });
+    } else if (this.mode === 'local') {
+      try { Object.assign(docs, JSON.parse(localStorage.getItem('cursus-docs') || '{}')); } catch (e) { /* vide */ }
+    }
+    return docs;
+  },
+  set(id, obj) {
+    const data = clone(obj);
+    this.queue = this.queue.then(async () => {
+      if (this.mode === 'db') await this.col.doc(id).set(data);
+      else if (this.mode === 'local') { const all = JSON.parse(localStorage.getItem('cursus-docs') || '{}'); all[id] = data; localStorage.setItem('cursus-docs', JSON.stringify(all)); }
+    }).catch(e => { this.failed = true; S.err = 'Enregistrement impossible : ' + (e && e.code === 'quota_exceeded' ? 'espace plein.' : 'réessaie dans un instant.'); render(); });
+    return this.queue;
+  },
+  del(id) {
+    this.queue = this.queue.then(async () => {
+      if (this.mode === 'db') await this.col.doc(id).delete();
+      else if (this.mode === 'local') { const all = JSON.parse(localStorage.getItem('cursus-docs') || '{}'); delete all[id]; localStorage.setItem('cursus-docs', JSON.stringify(all)); }
+    }).catch(() => { this.failed = true; });
+    return this.queue;
+  }
+};
+
+/* ---------- état ---------- */
+const S = { planLevel: 'Débutant', open: new Set(), docs: {}, ready: false, sample: undefined, busy: null, err: '', Q: null, review: null, confirmDel: null, draft: null };
+const save = id => store.set(id, S.docs[id]);
+const cursusList = () => Object.values(S.docs).filter(d => d._t === 'k').sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
+const getCursus = kid => S.docs['k_' + kid];
+const courses = () => Object.values(S.docs).filter(d => d._t === 'c').sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
+const getCourse = cid => S.docs['c_' + cid];
+const dayDoc = (cid, n) => S.docs['d_' + cid + '_' + n];
+const weekDoc = (cid, w) => S.docs['w_' + cid + '_' + w];
+const examDoc = cid => S.docs['e_' + cid];
+
+/* ---------- planning ---------- */
+function isStudyDay(d, p) { const w = d.getDay(); if (p >= 7) return true; if (p === 6) return w !== 0; return w >= 1 && w <= 5; }
+function studyDates(start, count, p) {
+  const d = parseYmd(start), out = [];
+  while (out.length < count) { if (isStudyDay(d, p)) out.push(ymd(d)); d.setDate(d.getDate() + 1); }
+  return out;
+}
+const weekCount = c => Math.ceil(c.N / c.perWeek);
+const weekRange = (c, w) => { const a = (w - 1) * c.perWeek + 1; return [a, Math.min(c.N, w * c.perWeek)]; };
+function slotsOf(c) {
+  const dates = studyDates(c.start, c.N + 1, c.perWeek), out = [], today = todayStr();
+  const W = weekCount(c);
+  const mk = (s) => {
+    s.done = !!(s.doc && s.doc.attempt);
+    s.status = s.done ? 'done' : s.date < today ? 'late' : s.date === today ? 'today' : 'upcoming';
+    return s;
+  };
+  for (let w = 1; w <= W; w++) {
+    const [a, b] = weekRange(c, w);
+    for (let n = a; n <= b; n++) {
+      const doc = dayDoc(c.cid, n);
+      out.push(mk({ type: 'day', n, w, date: dates[n - 1], doc, id: 'd_' + c.cid + '_' + n, href: '#j-' + c.cid + '-' + n, title: 'Jour ' + n + ' · ' + (doc ? doc.title : ''), sub: 'Leçon et interro du jour (' + Q_DAY + ' questions)', course: c }));
+    }
+    out.push(mk({ type: 'week', n: w, w, date: dates[b - 1], doc: weekDoc(c.cid, w), id: 'w_' + c.cid + '_' + w, href: '#s-' + c.cid + '-' + w, title: 'Interro de la semaine ' + w, sub: 'Jours ' + a + ' à ' + b + ' (' + Q_WEEK + ' questions)', course: c }));
+  }
+  out.push(mk({ type: 'exam', n: 0, w: W + 1, date: dates[c.N], doc: examDoc(c.cid), id: 'e_' + c.cid, href: '#e-' + c.cid, title: 'Examen final', sub: 'Tout le cours (environ ' + Q_EXAM + ' questions)', course: c }));
+  return out;
+}
+
+/* ---------- notes ---------- */
+function scoresOf(c) {
+  const days = [], weeks = [];
+  for (let n = 1; n <= c.N; n++) { const d = dayDoc(c.cid, n); days.push(d && d.attempt ? d.attempt.score : null); }
+  for (let w = 1; w <= weekCount(c); w++) { const d = weekDoc(c.cid, w); weeks.push(d && d.attempt ? d.attempt.score : null); }
+  const e = examDoc(c.cid);
+  const exam = e && e.attempt ? e.attempt.score : null;
+  const dAvg = mean(days.filter(v => v !== null)), wAvg = mean(weeks.filter(v => v !== null));
+  const parts = [[dAvg, c.weights.d], [wAvg, c.weights.w], [exam, c.weights.e]].filter(p => p[0] !== null);
+  const tw = parts.reduce((s, p) => s + p[1], 0);
+  const final = tw ? parts.reduce((s, p) => s + p[0] * p[1], 0) / tw : null;
+  return { days, weeks, exam, dAvg, wAvg, final, finished: exam !== null };
+}
+const grade = p => p === null ? { t: '—', k: 'plain' } : p >= 85 ? { t: 'Maîtrisé', k: 'good' } : p >= 70 ? { t: 'Solide', k: 'good' } : p >= 50 ? { t: 'À consolider', k: 'warn' } : { t: 'À reprendre', k: 'bad' };
+const band = p => p === null ? 'none' : p >= 70 ? 'good' : p >= 50 ? 'warn' : 'bad';
+const pc = p => p === null ? '—' : round(p) + ' %';
+function progressOf(c) { const s = slotsOf(c); return { done: s.filter(x => x.done).length, total: s.length, slots: s }; }
+const mention = p => p === null ? null : p >= 90 ? { t: 'Excellent', k: 'good' } : p >= 80 ? { t: 'Très bien', k: 'good' } : p >= 70 ? { t: 'Bien', k: 'good' } : p >= 60 ? { t: 'Assez bien', k: 'good' } : p >= PASS ? { t: 'Passable', k: 'warn' } : { t: 'Non validé', k: 'bad' };
+function cursusStats(K) {
+  const rows = courses().filter(c => c.kid === K.kid).map(c => ({ c, sc: scoresOf(c), coef: Number(c.coef) > 0 ? Number(c.coef) : 1 }));
+  const scored = rows.filter(r => r.sc.final !== null), tw = scored.reduce((x, r) => x + r.coef, 0);
+  const score = tw ? scored.reduce((x, r) => x + r.sc.final * r.coef, 0) / tw : null;
+  const slots = [].concat(...rows.map(r => progressOf(r.c).slots));
+  return { rows, score, totalCoef: rows.reduce((x, r) => x + r.coef, 0), finishedAll: rows.length > 0 && rows.every(r => r.sc.finished), finishedCount: rows.filter(r => r.sc.finished).length, done: slots.filter(x => x.done).length, total: slots.length };
+}
+async function makeCursus(title, goal) {
+  const kid = Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+  S.docs['k_' + kid] = { _t: 'k', kid, title, goal: goal || '', createdAt: new Date().toISOString() };
+  await save('k_' + kid);
+  return kid;
+}
+
+/* ---------- découpage du cours ---------- */
+function headLevel(t) {
+  if (!t || t.length > 110) return 0;
+  if (/^#{1,2}\s+\S/.test(t)) return 1;
+  if (/^(chapitre|partie|module|le[cç]on|section|jour|chapter|part|lesson|unit[ée])\s*[\dIVXivx]*\b/i.test(t) && t.length < 90) return 1;
+  if (/^\d+[.)]\s+\S/.test(t) && t.length < 90 && !/[.;,]$/.test(t)) return 1;
+  if (/^#{3,6}\s+\S/.test(t)) return 2;
+  if (/^\d+(\.\d+)+[.)]?\s+\S/.test(t) && t.length < 90 && !/[.;,]$/.test(t)) return 2;
+  return 0;
+}
+function parseBlocks(text) {
+  const raw = text.replace(/\r\n?/g, '\n').split(/\n\s*\n/), out = [];
+  const mk = t => ({ t, len: t.length, h: headLevel(t.split('\n')[0].trim()) });
+  for (const r of raw) {
+    const t = r.trim(); if (!t) continue;
+    if (t.length > 2500 && t.includes('\n')) {
+      let cur = [], len = 0;
+      for (const line of t.split('\n')) {
+        const h = headLevel(line.trim());
+        if (cur.length && (len > 1500 || h)) { out.push(mk(cur.join('\n'))); cur = []; len = 0; }
+        cur.push(line); len += line.length + 1;
+      }
+      if (cur.length) out.push(mk(cur.join('\n')));
+    } else out.push(mk(t));
+  }
+  return out;
+}
+const cleanTitle = t => t.replace(/^#{1,6}\s*/, '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim();
+function titleOf(txt, n) {
+  const lines = txt.split('\n').map(l => l.trim()).filter(Boolean);
+  const h = lines.find(l => headLevel(l));
+  const t = cleanTitle(h || lines[0] || '');
+  return (t.length > 70 ? t.slice(0, 67) + '…' : t) || ('Jour ' + n);
+}
+function splitDays(text, N) {
+  const blocks = parseBlocks(text);
+  if (!blocks.length) return [];
+  N = clamp(N, 1, blocks.length);
+  const starts = []; let tot = 0;
+  blocks.forEach(b => { starts.push(tot); tot += b.len + 2; });
+  const cuts = [0];
+  for (let k = 1; k < N; k++) {
+    const ideal = k * tot / N, lo = cuts[cuts.length - 1] + 1, hi = blocks.length - (N - k);
+    let best = lo, bc = Infinity;
+    for (let i = lo; i <= hi; i++) {
+      const f = [2, 0.5, 0.8][blocks[i].h], c = Math.abs(starts[i] - ideal) * f;
+      if (c < bc) { bc = c; best = i; }
+    }
+    cuts.push(best);
+  }
+  cuts.push(blocks.length);
+  const out = [];
+  for (let i = 0; i < N; i++) {
+    const t = blocks.slice(cuts[i], cuts[i + 1]).map(b => b.t).join('\n\n');
+    out.push({ n: i + 1, text: t, title: titleOf(t, i + 1), words: words(t) });
+  }
+  return out;
+}
+
+/* ---------- rendu du texte de cours ---------- */
+function inline(s) {
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+  return s;
+}
+function md(text) {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n'); let html = '', para = [], list = null, code = null, table = null;
+  const flushP = () => { if (para.length) { html += '<p>' + para.map(inline).join('<br>') + '</p>'; para = []; } };
+  const flushL = () => { if (list) { html += '</' + list + '>'; list = null; } };
+  const flushT = () => {
+    if (!table) return;
+    const rows = table.filter(r => !/^\s*\|?[\s:|-]+\|?\s*$/.test(r) || !/-/.test(r)).map(r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+    html += '<div class="tw"><table>' + rows.map((r, i) => '<tr>' + r.map(c => (i ? '<td>' : '<th>') + inline(c) + (i ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</table></div>'; table = null;
+  };
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, '');
+    if (code !== null) { if (/^```/.test(line)) { html += '<pre><code>' + esc(code.join('\n')) + '</code></pre>'; code = null; } else code.push(raw); continue; }
+    if (/^```/.test(line)) { flushP(); flushL(); flushT(); code = []; continue; }
+    if (/^\s*\|/.test(line)) { flushP(); flushL(); (table = table || []).push(line); continue; } else flushT();
+    if (!line.trim()) { flushP(); flushL(); continue; }
+    let m;
+    if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { flushP(); flushL(); const l = Math.min(3, m[1].length); html += '<h' + l + '>' + inline(m[2]) + '</h' + l + '>'; continue; }
+    if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) { flushP(); if (list !== 'ul') { flushL(); html += '<ul>'; list = 'ul'; } html += '<li>' + inline(m[1]) + '</li>'; continue; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { flushP(); if (list !== 'ol') { flushL(); html += '<ol>'; list = 'ol'; } html += '<li>' + inline(m[1]) + '</li>'; continue; }
+    flushL(); para.push(line.trim());
+  }
+  if (code !== null) html += '<pre><code>' + esc(code.join('\n')) + '</code></pre>';
+  flushP(); flushL(); flushT();
+  return html;
+}
+
+/* ---------- lecture de fichiers ---------- */
+const loaded = {};
+function loadScript(url) {
+  return loaded[url] || (loaded[url] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); }));
+}
+async function readFileText(file) {
+  const name = file.name.toLowerCase();
+  if (/\.(txt|md|markdown|csv|text)$/.test(name) || file.type.startsWith('text/')) return file.text();
+  if (name.endsWith('.docx')) {
+    if (!window.mammoth) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+    const r = await window.mammoth.convertToMarkdown({ arrayBuffer: await file.arrayBuffer() });
+    return r.value.replace(/\\([\\`*{}\[\]()#+\-.!_>~|])/g, '$1').replace(/<a id="[^"]*"><\/a>/g, '');
+  }
+  if (name.endsWith('.pdf')) {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js').catch(() => {});
+    const lib = window.pdfjsLib;
+    lib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    let out = '';
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const tc = await (await pdf.getPage(p)).getTextContent();
+      const lines = []; let cur = '', y = null;
+      for (const it of tc.items) {
+        const iy = it.transform[5];
+        if (y !== null && Math.abs(iy - y) > 2) { lines.push({ t: cur, y }); cur = ''; }
+        cur += it.str; y = iy;
+      }
+      if (cur) lines.push({ t: cur, y });
+      const gaps = []; for (let i = 1; i < lines.length; i++) gaps.push(Math.abs(lines[i - 1].y - lines[i].y));
+      const med = gaps.slice().sort((a, b) => a - b)[Math.floor(gaps.length / 2)] || 12;
+      lines.forEach((l, i) => { if (i && Math.abs(lines[i - 1].y - l.y) > med * 1.6) out += '\n'; out += l.t + '\n'; });
+      out += '\n';
+    }
+    return out;
+  }
+  throw new Error('format');
+}
+
+/* ---------- Claude : questions et rapports ---------- */
+const ERR = {
+  not_granted: "L'accès à Claude a été refusé pour cette page. Autorise-le pour générer des questions et des rapports.",
+  rate_limited: "Trop de demandes ou limite d'usage atteinte. Réessaie dans quelques minutes.",
+  invalid_json: "La réponse de Claude était incomplète. Relance l'action.",
+  empty_completion: "Claude n'a rien produit. Relance l'action.",
+  prompt_too_large: 'Le texte à analyser est trop long.',
+  sampling_disabled: "Claude n'est pas disponible pour ce compte.",
+  session_expired: 'Ta session a expiré. Reconnecte-toi puis relance.',
+  no_sample: "La génération par Claude n'est pas disponible dans cet affichage. Ouvre la page dans Claude pour l'utiliser."
+};
+const showErr = e => { if (e && e.code === 'cancelled') return; S.err = ERR[e && e.code] || (e && e.message) || "Quelque chose n'a pas fonctionné. Réessaie."; };
+async function askJson(prompt, ctl, extra) {
+  if (!S.sample) throw { code: 'no_sample' };
+  return S.sample.json(prompt, Object.assign({ signal: ctl.signal }, extra || {}));
+}
+function normQuiz(arr) {
+  if (!Array.isArray(arr)) throw { code: 'invalid_json' };
+  const out = [];
+  for (const q of arr) {
+    if (!q || typeof q.q !== 'string' || !Array.isArray(q.options) || q.options.length < 2) continue;
+    const opts = q.options.slice(0, 4).map(String), ans = Number(q.answer);
+    if (!(ans >= 0 && ans < opts.length)) continue;
+    const idx = shuffle(opts.map((_, i) => i));
+    out.push({ q: q.q, options: idx.map(i => opts[i]), answer: idx.indexOf(ans), why: String(q.why || '') });
+  }
+  if (out.length < 3) throw { code: 'invalid_json' };
+  return out;
+}
+async function genQuestions(text, count, scope, ctl) {
+  const prompt = 'Tu es un formateur exigeant. À partir du cours ci-dessous, écris ' + count + ' questions à choix multiples EN FRANÇAIS pour vérifier la compréhension d\'un apprenant (' + scope + ').\n' +
+    'Règles :\n- 4 options par question, une seule correcte, les autres plausibles (erreurs fréquentes).\n- Mélange compréhension, application et petits cas pratiques ; ne pose aucune question sur la mise en page, les numéros de page ou l\'ordre des sections.\n- Chaque question se comprend seule, sans voir le texte.\n- "answer" est l\'index (0 à 3) de la bonne option ; "why" explique en une ou deux phrases pourquoi.\n' +
+    'Réponds uniquement par un tableau JSON : [{"q":"...","options":["...","...","...","..."],"answer":0,"why":"..."}]\n\nCOURS :\n"""\n' + text + '\n"""';
+  return normQuiz(await askJson(prompt, ctl));
+}
+const clip = (t, n) => t.length > n ? t.slice(0, n) : t;
+const weekText = (c, w, limit) => { const [a, b] = weekRange(c, w), per = Math.floor(limit / (b - a + 1)); const parts = []; for (let n = a; n <= b; n++) parts.push('## ' + dayDoc(c.cid, n).title + '\n' + clip(dayDoc(c.cid, n).text, per)); return parts.join('\n\n'); };
+
+function setBusy(msg, ctl) { S.busy = { msg, ctl }; render(); }
+function clearBusy() { S.busy = null; }
+
+async function prepareQuiz(kind, id) {
+  const doc = S.docs[id], c = getCourse(doc.cid);
+  if (doc.quiz) return true;
+  if (kind === 'day' ? !doc.text : kind === 'week' ? !hasText(c, ...weekRange(c, doc.n)) : !hasText(c, 1, c.N)) { S.err = 'Le manuel n\'est pas encore entièrement rédigé. Lance la rédaction avec l\'IA depuis la page du cours.'; render(); return false; }
+  const ctl = new AbortController();
+  S.err = '';
+  try {
+    if (kind === 'day') {
+      setBusy('Claude prépare l\'interro du jour…', ctl);
+      doc.quiz = await genQuestions(clip(doc.text, 24000), Q_DAY, 'interro du jour sur « ' + doc.title + ' »', ctl);
+    } else if (kind === 'week') {
+      setBusy('Claude prépare l\'interro de la semaine…', ctl);
+      doc.quiz = await genQuestions(weekText(c, doc.n, 24000), Q_WEEK, 'interro hebdomadaire couvrant plusieurs jours du cours', ctl);
+    } else {
+      const W = weekCount(c), per = clamp(Math.ceil(Q_EXAM / W), 3, 8);
+      doc.parts = doc.parts || {};
+      for (let w = 1; w <= W; w++) {
+        if (doc.parts[w]) continue;
+        setBusy('Claude prépare l\'examen… partie ' + w + ' sur ' + W, ctl);
+        doc.parts[w] = (await genQuestions(weekText(c, w, 18000), per, 'examen final, partie ' + w + ' sur ' + W, ctl)).map(q => Object.assign(q, { wk: w }));
+        await save(id);
+      }
+      doc.quiz = shuffle([].concat(...Object.keys(doc.parts).sort((a, b) => a - b).map(k => doc.parts[k])));
+    }
+    await save(id);
+    clearBusy();
+    return true;
+  } catch (e) { clearBusy(); showErr(e); render(); return false; }
+}
+async function startQuiz(kind, id, practice) {
+  if (!(await prepareQuiz(kind, id))) return;
+  S.Q = { id, kind, practice: !!practice, answers: [] };
+  S.review = null;
+  render();
+}
+async function submitQuiz() {
+  const Q = S.Q, doc = S.docs[Q.id];
+  const total = doc.quiz.length;
+  const correct = doc.quiz.filter((q, i) => Q.answers[i] === q.answer).length;
+  const attempt = { answers: doc.quiz.map((_, i) => Q.answers[i] ?? -1), correct, total, score: correct / total * 100, at: new Date().toISOString() };
+  Q.result = attempt;
+  if (!Q.practice) { doc.attempt = attempt; await save(Q.id); }
+  S.review = Q.id; S.Q = null; S.lastPractice = Q.practice ? attempt : null;
+  render(); window.scrollTo(0, 0);
+}
+async function genReport(cid) {
+  const c = getCourse(cid), sc = scoresOf(c), ctl = new AbortController();
+  S.err = ''; setBusy('Claude rédige le rapport du cours…', ctl);
+  const wrong = [];
+  const collect = (doc, scope) => { if (doc && doc.attempt) doc.quiz.forEach((q, i) => { if (doc.attempt.answers[i] !== q.answer && wrong.length < 30) wrong.push({ scope, question: q.q, bonne_reponse: q.options[q.answer], reponse_donnee: q.options[doc.attempt.answers[i]] ?? 'aucune' }); }); };
+  for (let n = 1; n <= c.N; n++) collect(dayDoc(cid, n), 'Jour ' + n + ' — ' + dayDoc(cid, n).title);
+  for (let w = 1; w <= weekCount(c); w++) collect(weekDoc(cid, w), 'Semaine ' + w);
+  collect(examDoc(cid), 'Examen');
+  const data = { cours: c.title, domaine: c.domain, objectif: (getCursus(c.kid) || {}).goal || (getCursus(c.kid) || {}).title || '', jours: sc.days.map((v, i) => ({ jour: i + 1, titre: dayDoc(cid, i + 1).title, score: v === null ? null : round(v) })), semaines: sc.weeks.map((v, i) => ({ semaine: i + 1, score: v === null ? null : round(v) })), examen: sc.exam === null ? null : round(sc.exam), note_finale: sc.final === null ? null : round(sc.final), erreurs: wrong };
+  const prompt = 'Tu es un coach pédagogique bienveillant mais exigeant. Voici les résultats d\'un apprenant sur un cours (objectif global : ' + ((getCursus(c.kid) || {}).goal || (getCursus(c.kid) || {}).title || 'progresser') + '). Rédige un rapport en français, concret, sans flatterie ni jargon.\n' +
+    'Réponds uniquement par un objet JSON : {"resume":"3 à 4 phrases sur le niveau atteint","forces":["..."],"lacunes":["notions précises à retravailler, déduites des erreurs"],"plan":["actions concrètes pour progresser, 3 à 5 éléments"],"verdict":"une phrase : prêt à passer à la suite ou non, et pourquoi"}\n\nDONNÉES :\n' + JSON.stringify(data);
+  try {
+    const r = await askJson(prompt, ctl);
+    c.report = { at: new Date().toISOString(), resume: String(r.resume || ''), forces: [].concat(r.forces || []).map(String), lacunes: [].concat(r.lacunes || []).map(String), plan: [].concat(r.plan || []).map(String), verdict: String(r.verdict || '') };
+    await save('c_' + cid);
+  } catch (e) { showErr(e); }
+  clearBusy(); render();
+}
+async function genCursus(kid) {
+  const K = getCursus(kid), ctl = new AbortController(), st = cursusStats(K);
+  S.err = ''; setBusy('Claude analyse ton cursus…', ctl);
+  const data = { cursus: K.title, objectif: K.goal || K.title, note_cursus: st.score === null ? null : round(st.score), cours: st.rows.map(r => ({ titre: r.c.title, coefficient: r.coef, termine: r.sc.finished, note: r.sc.final === null ? null : round(r.sc.final), lacunes: r.c.report ? r.c.report.lacunes : [] })) };
+  const prompt = 'Tu es un mentor de carrière. Voici l\'avancement d\'un apprenant dans un cursus de formation (objectif : ' + (K.goal || K.title) + '). Évalue où il en est de façon honnête et utile, en français.\n' +
+    'Réponds uniquement par un objet JSON : {"niveau":"2 à 3 phrases sur le niveau global actuel","forces":["..."],"priorites":["cours ou notions à travailler en premier, avec la raison"],"manquants":["compétences clés de l\'objectif non encore couvertes par un cours du cursus"],"prochaine_etape":"une phrase"}\n\nDONNÉES :\n' + JSON.stringify(data);
+  try {
+    const r = await askJson(prompt, ctl);
+    K.analysis = { at: new Date().toISOString(), niveau: String(r.niveau || ''), forces: [].concat(r.forces || []).map(String), priorites: [].concat(r.priorites || []).map(String), manquants: [].concat(r.manquants || []).map(String), prochaine_etape: String(r.prochaine_etape || '') };
+    await save('k_' + kid);
+  } catch (e) { showErr(e); }
+  clearBusy(); render();
+}
+
+/* ---------- création de cours avec l'IA ---------- */
+const hasText = (c, a, b) => { for (let n = a; n <= b; n++) { const d = dayDoc(c.cid, n); if (!d || !d.text) return false; } return true; };
+function manualState(c) { let have = 0; for (let n = 1; n <= c.N; n++) { const d = dayDoc(c.cid, n); if (d && d.text) have++; } return { have, total: c.N, complete: have === c.N }; }
+function manualBanner(c) {
+  const m = manualState(c); if (m.complete) return '';
+  return '<div class="notice"><span><b>Manuel à rédiger.</b> ' + m.have + ' leçon' + (m.have > 1 ? 's' : '') + ' prête' + (m.have > 1 ? 's' : '') + ' sur ' + m.total + '. Claude écrit une leçon par jour d\'étude, environ une minute chacune.</span><button class="btn primary small" data-act="writeManual" data-id="' + c.cid + '"' + (S.sample === null ? ' disabled' : '') + '>' + (m.have ? 'Reprendre la rédaction' : 'Rédiger le manuel avec l\'IA') + '</button></div>';
+}
+const dayAfter = d => { const x = parseYmd(d); x.setDate(x.getDate() + 1); return ymd(x); };
+function nextStart(kid) {
+  let last = todayStr();
+  courses().filter(c => c.kid === kid).forEach(c => { const end = studyDates(c.start, c.N + 1, c.perWeek)[c.N]; const nx = dayAfter(end); if (nx > last) last = nx; });
+  return last;
+}
+async function makeCourseShell(o) {
+  const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+  S.docs['c_' + cid] = { _t: 'c', cid, kid: o.kid, coef: o.coef, title: o.title, start: o.start, perWeek: o.perWeek, N: o.N, weights: Object.assign({}, WEIGHTS), createdAt: new Date().toISOString(), gen: { level: o.level, topic: o.topic, outline: null } };
+  await save('c_' + cid);
+  for (let n = 1; n <= o.N; n++) { const id = 'd_' + cid + '_' + n; S.docs[id] = { _t: 'd', cid, n, title: 'Jour ' + n, text: '' }; await save(id); }
+  return cid;
+}
+async function genPlan(kid) {
+  const K = getCursus(kid), ctl = new AbortController();
+  S.err = ''; setBusy('Claude construit le plan de formation…', ctl);
+  const existing = courses().filter(c => c.kid === kid).map(c => c.title);
+  const prompt = 'Tu es un conseiller de formation. Objectif de l\'apprenant : ' + (K.goal || K.title) + '. Cursus : « ' + K.title + ' ». Niveau de départ : ' + S.planLevel + '.\n' +
+    'Cours déjà dans le cursus (ne les répète pas) : ' + (existing.length ? existing.join(' ; ') : 'aucun') + '.\n' +
+    'Propose entre 4 et 8 cours, dans l\'ordre pédagogique, qui couvrent ce qu\'il faut savoir pour atteindre cet objectif. Pour chaque cours : "title" (court), "why" (une phrase sur son utilité), "coef" (importance de 1 à 3 pour l\'objectif), "days" (nombre de jours d\'étude, entre 3 et 15, selon l\'ampleur). S\'il y a des sources web utiles (référentiels de compétences, programmes), liste-les dans "sources".\n' +
+    'Réponds uniquement par un objet JSON : {"cours":[{"title":"...","why":"...","coef":2,"days":7}],"sources":[{"title":"...","url":"https://..."}]}';
+  try {
+    const lim = await S.sample.limits().catch(() => null);
+    const r = await askJson(prompt, ctl, lim && lim.webSearch ? { webSearch: true } : null);
+    const items = (Array.isArray(r.cours) ? r.cours : []).map(x => ({ title: String(x.title || '').trim(), why: String(x.why || ''), coef: clamp(Number(x.coef) || 1, 0.5, 5), days: clamp(round(Number(x.days) || 7), 3, 45), on: true })).filter(x => x.title).slice(0, 10);
+    if (!items.length) throw { code: 'invalid_json' };
+    const sources = (Array.isArray(r.sources) ? r.sources : []).filter(x => x && typeof x.url === 'string' && /^https:\/\//.test(x.url)).slice(0, 6).map(x => ({ title: String(x.title || x.url), url: x.url }));
+    S.plan = { kid, items, sources };
+  } catch (e) { showErr(e); }
+  clearBusy(); render();
+}
+async function createPlanCourses() {
+  const P = S.plan; if (!P) return;
+  const picked = P.items.filter(i => i.on); if (!picked.length) { S.err = 'Coche au moins un cours.'; render(); return; }
+  S.busy = { msg: 'Création des cours…' }; render();
+  let start = nextStart(P.kid);
+  for (const it of picked) {
+    const cid = await makeCourseShell({ kid: P.kid, coef: it.coef, title: it.title, start, perWeek: 5, N: it.days, level: S.planLevel, topic: it.title + ' — ' + it.why });
+    const c = getCourse(cid); start = dayAfter(studyDates(c.start, c.N + 1, c.perWeek)[c.N]);
+  }
+  S.plan = null; S.busy = null; render();
+}
+async function writeManualCore(cid, ctl) {
+  const c = getCourse(cid); if (!c) return;
+  if (!S.sample) throw { code: 'no_sample' };
+  c.gen = c.gen || { level: 'Débutant', topic: c.title, outline: null };
+  const K = getCursus(c.kid), goal = K ? (K.goal || K.title) : '';
+  if (!c.gen.outline) {
+    setBusy('Plan du manuel « ' + c.title + ' »…', ctl);
+    const r = await askJson('Tu es un concepteur de formations. Conçois le plan d\'un manuel pour le cours « ' + c.title + ' » (sujet : ' + c.gen.topic + '). Cursus : « ' + (K ? K.title : '') + ' », objectif de l\'apprenant : ' + goal + '. Niveau de départ : ' + c.gen.level + '.\n' +
+      'Le manuel est étudié en ' + c.N + ' jours, une leçon par jour. Règles : exactement ' + c.N + ' chapitres, progressifs (bases, outils, pratique), le dernier jour consolide avec un mini-cas pratique ; chaque chapitre a un titre court et 4 à 6 points précis à couvrir.\n' +
+      'Réponds uniquement par un objet JSON : {"chapters":[{"title":"...","points":["..."]}]}', ctl);
+    let ch = Array.isArray(r.chapters) ? r.chapters.filter(x => x && x.title) : [];
+    if (!ch.length) throw { code: 'invalid_json' };
+    while (ch.length < c.N) ch.push({ title: 'Révision et pratique ' + (ch.length + 1), points: [] });
+    ch = ch.slice(0, c.N);
+    c.gen.outline = ch.map(x => ({ title: cleanTitle(String(x.title)).slice(0, 80) || 'Leçon', points: [].concat(x.points || []).map(String).slice(0, 8) }));
+    for (let n = 1; n <= c.N; n++) { const d = dayDoc(cid, n); if (d && !d.text) { d.title = c.gen.outline[n - 1].title; await save('d_' + cid + '_' + n); } }
+    await save('c_' + cid);
+  }
+  const plan = c.gen.outline.map((o, i) => (i + 1) + '. ' + o.title).join('\n');
+  for (let n = 1; n <= c.N; n++) {
+    const d = dayDoc(cid, n); if (!d || d.text) continue;
+    setBusy('« ' + c.title + ' » : rédaction du jour ' + n + ' sur ' + c.N + '…', ctl);
+    const o = c.gen.outline[n - 1];
+    const res = await S.sample('Tu es un professeur expérimenté. Rédige la leçon du jour ' + n + ' sur ' + c.N + ' du cours « ' + c.title + ' » (niveau ' + c.gen.level + ', objectif de l\'apprenant : ' + goal + ').\n\nPlan complet du cours :\n' + plan + '\n\nCette leçon : « ' + o.title + ' ». Points à couvrir : ' + (o.points.join(' ; ') || 'selon le plan') + '.\n\n' +
+      'Format : Markdown en français. Commence par le titre « # ' + o.title + ' ». Entre 700 et 900 mots. Explique clairement, donne les définitions utiles, un exemple concret pas à pas (avec formules ou code si pertinent), les erreurs fréquentes, puis termine par « ## À retenir » avec 4 à 6 puces. Ne répète pas le contenu des autres jours, n\'écris ni introduction générale ni conclusion du cours, et ne parle pas de toi. Réponds uniquement avec la leçon.', { signal: ctl.signal });
+    const text = String(res.text || '').trim();
+    if (text.length < 300) throw { code: 'empty_completion' };
+    d.text = text; d.title = o.title; await save('d_' + cid + '_' + n);
+  }
+}
+async function writeManuals(cids) {
+  const ctl = new AbortController(); S.err = '';
+  try { for (const cid of cids) await writeManualCore(cid, ctl); } catch (e) { showErr(e); }
+  clearBusy(); render();
+}
+async function createAICourse() {
+  const D = S.draft, title = D.title.trim(); if (!title) return;
+  let kid = D.kid;
+  if (kid === '__new') { const nt = (D.newKid || '').trim(); if (!nt) { S.err = 'Donne un nom au nouveau cursus.'; render(); return; } kid = await makeCursus(nt, ''); }
+  S.busy = { msg: 'Création du cours…' }; render();
+  const cid = await makeCourseShell({ kid, coef: Number(D.coef) > 0 ? Number(D.coef) : 1, title, start: D.start || todayStr(), perWeek: D.perWeek || 5, N: clamp(D.N || 7, 3, 45), level: D.level, topic: D.about.trim() ? title + ' — ' + D.about.trim() : title });
+  S.draft = null; S.busy = null; location.hash = 'c-' + cid;
+  await writeManuals([cid]);
+}
+function vPlanBuilder(K, st) {
+  const P = S.plan && S.plan.kid === K.kid ? S.plan : null, pending = st.rows.filter(r => !manualState(r.c).complete).length, off = S.sample === null ? ' disabled' : '';
+  let h = '<section class="card stack"><h2>Construire avec l\'IA</h2><p class="muted">Dis ce que tu veux atteindre : Claude propose les cours à suivre dans l\'ordre, puis rédige chaque manuel jour par jour. Il ne peut pas importer un cours existant depuis un site ; il écrit des manuels originaux.</p>' + noClaudeNote() +
+    '<div class="row"><div class="field"><label for="plan-level">Ton niveau de départ</label><select id="plan-level">' + ['Débutant', 'Intermédiaire', 'Avancé'].map(l => '<option' + (S.planLevel === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
+    '<button class="btn primary" data-act="genPlan" data-id="' + K.kid + '" style="align-self:flex-end"' + off + '>' + (P ? 'Proposer un autre plan' : 'Proposer un plan de formation') + '</button>' +
+    (pending ? '<button class="btn" data-act="writeAll" data-id="' + K.kid + '" style="align-self:flex-end"' + off + '>Rédiger les manuels manquants (' + pending + ')</button>' : '') + '</div>';
+  if (P) {
+    h += '<div class="list">' + P.items.map((it, i) => '<div class="item"><input type="checkbox" id="plan-on-' + i + '" data-plan="' + i + '"' + (it.on ? ' checked' : '') + ' aria-label="Inclure ' + esc(it.title) + '"><span class="what"><b>' + esc(it.title) + '</b><span>' + esc(it.why) + '</span></span>' +
+      '<label class="small muted" for="plan-c-' + i + '">Coef</label><input type="number" id="plan-c-' + i + '" data-plan-coef="' + i + '" min="0.5" step="0.5" value="' + it.coef + '" style="width:76px">' +
+      '<label class="small muted" for="plan-d-' + i + '">Jours</label><input type="number" id="plan-d-' + i + '" data-plan-days="' + i + '" min="3" max="45" value="' + it.days + '" style="width:76px"></div>').join('') + '</div>';
+    if (P.sources.length) h += '<p class="small muted">Sources consultées : ' + P.sources.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title) + '</a>').join(' · ') + '</p>';
+    h += '<p class="small muted">Les cours sont planifiés l\'un après l\'autre. Les manuels sont rédigés ensuite par Claude.</p><div class="row"><button class="btn primary" data-act="createPlan">Créer les cours cochés</button><button class="btn" data-act="cancelPlan">Annuler</button></div>';
+  }
+  return h + '</section>';
+}
+
+/* ---------- composants de rendu ---------- */
+const chipFor = s => s.status === 'done' ? '<span class="chip ' + band(s.doc.attempt.score) + '">Fait · <span class="num">' + pc(s.doc.attempt.score) + '</span></span>' :
+  s.status === 'late' ? '<span class="chip bad">En retard</span>' : s.status === 'today' ? '<span class="chip warn">Aujourd\'hui</span>' : '<span class="chip plain">À venir</span>';
+const bar = (p, k) => '<div class="bar ' + (k || '') + '" role="img" aria-label="' + round(p) + ' pour cent"><i style="width:' + clamp(p, 0, 100) + '%"></i></div>';
+const slotRow = (s, showCourse) => '<a class="item" href="' + s.href + '"><span class="when">' + fmtDate(s.date) + '</span><span class="what"><b>' + esc(s.title) + '</b><span>' + (showCourse ? esc(s.course.title) + ' · ' : '') + esc(s.sub) + '</span></span>' + chipFor(s) + '</a>';
+const head = (title, sub, crumb) => '<div class="head">' + (crumb ? '<a class="crumb" href="' + crumb[0] + '">← ' + esc(crumb[1]) + '</a>' : '') + '<h1>' + esc(title) + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>';
+function chart(items) {
+  return '<div class="chart" role="img" aria-label="Scores par interrogation">' + items.map(i => '<div class="col" title="' + esc(i.label) + ' : ' + pc(i.v) + '"><span class="num">' + (i.v === null ? '' : round(i.v)) + '</span><i class="' + band(i.v) + '" style="height:' + (i.v === null ? 3 : Math.max(3, i.v * 0.9)) + '%"></i></div>').join('') + '</div><div class="axis">' + items.map(i => '<span>' + esc(i.short) + '</span>').join('') + '</div>';
+}
+
+/* ---------- vues ---------- */
+function vToday() {
+  const cs = courses().filter(c => !scoresOf(c).finished || true), today = todayStr();
+  if (!cs.length) return vEmpty();
+  const all = [].concat(...cs.map(c => progressOf(c).slots)).filter(s => !s.done);
+  const due = all.filter(s => s.date <= today).sort((a, b) => a.date < b.date ? -1 : 1);
+  const upcoming = all.filter(s => s.date > today).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 5);
+  const finals = cs.map(c => scoresOf(c).final).filter(v => v !== null);
+  const doneAll = [].concat(...cs.map(c => progressOf(c).slots)).filter(s => s.done).length;
+  let h = head('Aujourd\'hui', esc(fmtLong(new Date())));
+  h += '<section class="stack"><h2>À faire</h2>' + (due.length ? '<div class="list">' + due.map(s => slotRow(s, true)).join('') + '</div>' : '<div class="card"><p>Rien à rendre aujourd\'hui. ' + (upcoming.length ? 'La prochaine séance est le ' + esc(fmtDate(upcoming[0].date)) + '.' : 'Tous tes cours sont à jour.') + '</p></div>') + '</section>';
+  if (upcoming.length) h += '<section class="stack"><h2>Prochainement</h2><div class="list">' + upcoming.map(s => slotRow(s, true)).join('') + '</div></section>';
+  h += '<section class="card row"><div class="grow"><span class="label">Moyenne actuelle</span><div class="big num">' + pc(finals.length ? mean(finals) : null) + '</div></div><div class="grow"><span class="label">Séances terminées</span><div class="big num">' + doneAll + '</div></div><div class="grow"><span class="label">Cours</span><div class="big num">' + cs.length + '</div></div></section>';
+  return h;
+}
+function vEmpty() {
+  return head('Apprends une formation complète, jour après jour', 'Crée un cursus, ajoute-y tes cours, et Cursus te programme les interros et calcule ta note finale avec mention.') +
+    '<div class="steps"><div class="card"><h3>Crée un cursus</h3><p class="muted">Par exemple « Cursus data analyst ». Il regroupe tous les cours de ta formation.</p></div>' +
+    '<div class="card"><h3>Dépose tes cours</h3><p class="muted">Power BI, Excel, SQL… Chaque manuel est découpé en jours, avec interros du jour, de la semaine et examen. Tu fixes un coefficient par cours.</p></div>' +
+    '<div class="card"><h3>Obtiens ta mention</h3><p class="muted">Les notes des cours sont pondérées en une seule note de cursus, avec une mention à la fin.</p></div></div>' +
+    '<div class="row"><a class="btn primary" href="#nk">Créer mon premier cursus</a><button class="btn" data-act="seed">Essayer avec un petit cours d\'exemple</button></div>';
+}
+function vCursusList() {
+  const ks = cursusList();
+  if (!ks.length) return vEmpty();
+  return head('Mes cursus', 'Un cursus regroupe plusieurs cours en une seule note, avec une mention à la fin.') +
+    '<div class="grid">' + ks.map(K => {
+      const st = cursusStats(K), mn = mention(st.score), pr = st.total ? st.done / st.total * 100 : 0;
+      return '<a class="card course" href="#k-' + K.kid + '"><div class="row"><span class="chip"><span class="num">' + st.rows.length + '</span> cours</span>' + (st.finishedAll ? '<span class="chip good">Terminé</span>' : '') + '</div><h3>' + esc(K.title) + '</h3>' + bar(pr) +
+        '<div class="row small muted"><span class="num">' + st.finishedCount + '/' + st.rows.length + '</span><span>cours terminés</span><span style="margin-left:auto">' + (st.score !== null ? '<b class="num" style="color:var(--ink)">' + pc(st.score) + '</b> ' + (mn ? '<span class="chip ' + mn.k + '">' + (st.finishedAll ? '' : 'Provisoire · ') + mn.t + '</span>' : '') : 'Pas encore noté') + '</span></div></a>';
+    }).join('') + '</div><div class="row"><a class="btn primary" href="#nk">Nouveau cursus</a></div>';
+}
+function vNewCursus() {
+  const D = S.kdraft = S.kdraft || { title: '', goal: '' };
+  return head('Nouveau cursus', 'Une formation complète : plusieurs cours regroupés en une seule note, avec une mention à la fin.', ['#cursus', 'Mes cursus']) +
+    '<section class="card stack"><div class="field"><label for="k-title">Nom du cursus</label><input type="text" id="k-title" maxlength="80" value="' + esc(D.title) + '" placeholder="Cursus data analyst"></div>' +
+    '<div class="field"><label for="k-goal">Objectif (facultatif)</label><input type="text" id="k-goal" maxlength="160" value="' + esc(D.goal) + '" placeholder="Devenir un meilleur data analyst"></div>' +
+    '<div class="row"><button class="btn primary" id="k-create" data-act="createCursus"' + (D.title.trim() ? '' : ' disabled') + '>Créer le cursus</button></div></section>';
+}
+function vCourse(cid) {
+  const c = getCourse(cid); if (!c) return vMissing();
+  const p = progressOf(c), sc = scoresOf(c), g = grade(sc.final), W = weekCount(c);
+  const K = getCursus(c.kid);
+  let h = head(c.title, (K ? '<a class="chip" style="text-decoration:none" href="#k-' + K.kid + '">' + esc(K.title) + '</a> &nbsp;' : '') + 'coefficient <b class="num">' + (c.coef || 1) + '</b> · ' + c.N + ' jours · ' + c.perWeek + ' jours d\'étude par semaine · début le ' + esc(fmtDate(c.start)), K ? ['#k-' + K.kid, K.title] : ['#cursus', 'Mes cursus']);
+  h += manualBanner(c);
+  h += '<section class="card stack"><div class="row"><div class="grow"><span class="label">' + (sc.finished ? 'Note finale' : 'Note provisoire') + '</span><div class="big num">' + pc(sc.final) + '</div></div><span class="chip ' + g.k + '">' + g.t + '</span></div>' + bar(p.done / p.total * 100) + '<div class="small muted"><span class="num">' + p.done + '/' + p.total + '</span> séances terminées</div>' +
+    '<div class="scores"><div class="score"><span class="label">Interros du jour · ' + c.weights.d + ' %</span><span class="v">' + pc(sc.dAvg) + '</span></div><div class="score"><span class="label">Interros de semaine · ' + c.weights.w + ' %</span><span class="v">' + pc(sc.wAvg) + '</span></div><div class="score"><span class="label">Examen final · ' + c.weights.e + ' %</span><span class="v">' + pc(sc.exam) + '</span></div></div>' +
+    '<div class="row"><a class="btn' + (sc.finished ? ' primary' : '') + '" href="#r-' + cid + '">' + (sc.finished ? 'Voir le rapport du cours' : 'Rapport provisoire') + '</a></div></section>';
+  h += '<section class="stack"><h2>Planning</h2><div class="list">';
+  for (let w = 1; w <= W; w++) {
+    h += '<div class="weekhead label">Semaine ' + w + '</div>' + p.slots.filter(s => s.w === w).map(s => slotRow(s, false)).join('');
+  }
+  h += '<div class="weekhead label">Fin de cours</div>' + p.slots.filter(s => s.type === 'exam').map(s => slotRow(s, false)).join('') + '</div></section>';
+  h += '<section class="row">' + (S.confirmDel === cid ? '<span class="small">Supprimer ce cours et tous ses résultats ?</span><button class="btn danger small" data-act="delCourse" data-id="' + cid + '" data-kid="' + c.kid + '">Oui, supprimer</button><button class="btn small" data-act="cancelDel">Annuler</button>' : '<button class="btn small danger" data-act="confirmDel" data-id="' + cid + '">Supprimer ce cours</button>') + '</section>';
+  return h;
+}
+const vMissing = () => head('Introuvable', 'Ce cours ou cette séance n\'existe plus.', ['#cursus', 'Mes cursus']);
+
+function noClaudeNote() { return S.sample === null ? '<div class="notice"><span>La génération des questions passe par Claude, qui n\'est pas disponible dans cet affichage. Les leçons restent consultables.</span></div>' : ''; }
+
+function vDay(cid, n) {
+  const c = getCourse(cid), d = dayDoc(cid, n); if (!c || !d) return vMissing();
+  const id = 'd_' + cid + '_' + n, date = studyDates(c.start, c.N, c.perWeek)[n - 1];
+  if (S.Q && S.Q.id === id) return vQuiz(S.Q, 'Interro du jour ' + n, ['#j-' + cid + '-' + n, 'Revenir à la leçon']);
+  if (S.review === id && d.attempt) return vResult(d, 'Interro du jour ' + n, ['#j-' + cid + '-' + n, 'Revenir à la leçon'], 'day', id);
+  const mins = Math.max(1, round(words(d.text) / 200));
+  let h = head('Jour ' + n + ' · ' + d.title, esc(c.title) + ' · ' + esc(fmtDate(date)) + ' · lecture ' + mins + ' min', ['#c-' + cid, c.title]);
+  h += noClaudeNote() + (d.text ? '<article class="card lesson">' + md(d.text) + '</article>' : '<div class="card stack"><p>Cette leçon n\'est pas encore rédigée.</p><div class="row"><button class="btn primary" data-act="writeManual" data-id="' + cid + '"' + (S.sample === null ? ' disabled' : '') + '>Rédiger le manuel avec l\'IA</button></div></div>');
+  h += '<section class="card row"><div class="grow">' + (d.attempt ? '<b>Interro du jour : <span class="num">' + pc(d.attempt.score) + '</span></b><div class="small muted">' + d.attempt.correct + ' bonnes réponses sur ' + d.attempt.total + '</div>' : '<b>Leçon terminée ?</b><div class="small muted">L\'interro du jour compte pour ' + c.weights.d + ' % de la note.</div>') + '</div>' +
+    (d.attempt ? '<button class="btn" data-act="review" data-id="' + id + '">Revoir les corrections</button><button class="btn" data-act="startQuiz" data-kind="day" data-id="' + id + '" data-practice="1">S\'entraîner</button>' : '<button class="btn primary" data-act="startQuiz" data-kind="day" data-id="' + id + '"' + (d.text ? '' : ' disabled') + '>Passer l\'interro du jour</button>') + '</section>';
+  return h;
+}
+function vWeek(cid, w) {
+  const c = getCourse(cid); if (!c || w < 1 || w > weekCount(c)) return vMissing();
+  const id = 'w_' + cid + '_' + w, [a, b] = weekRange(c, w), back = ['#c-' + cid, c.title];
+  if (!S.docs[id]) S.docs[id] = { _t: 'w', cid, n: w };
+  const d = S.docs[id];
+  if (S.Q && S.Q.id === id) return vQuiz(S.Q, 'Interro de la semaine ' + w, back);
+  if (S.review === id && d.attempt) return vResult(d, 'Interro de la semaine ' + w, back, 'week', id);
+  let h = head('Interro de la semaine ' + w, 'Jours ' + a + ' à ' + b + ' · ' + esc(c.title), back) + noClaudeNote();
+  const missing = []; for (let n = a; n <= b; n++) if (!(dayDoc(cid, n).attempt)) missing.push(n);
+  h += '<section class="card stack"><p>' + Q_WEEK + ' questions qui couvrent toute la semaine. Elle compte pour ' + c.weights.w + ' % de la note ; seule la première tentative est comptée.</p>' + (missing.length && !d.attempt ? '<p class="small muted">Interros du jour non faites : jour ' + missing.join(', ') + '. Tu peux tout de même commencer.</p>' : '') +
+    (d.attempt ? '<b>Résultat : <span class="num">' + pc(d.attempt.score) + '</span></b><div class="row"><button class="btn" data-act="review" data-id="' + id + '">Revoir les corrections</button><button class="btn" data-act="startQuiz" data-kind="week" data-id="' + id + '" data-practice="1">S\'entraîner</button></div>' : '<div class="row"><button class="btn primary" data-act="startQuiz" data-kind="week" data-id="' + id + '">Commencer l\'interro</button></div>') + '</section>';
+  return h;
+}
+function vExam(cid) {
+  const c = getCourse(cid); if (!c) return vMissing();
+  const id = 'e_' + cid, back = ['#c-' + cid, c.title];
+  if (!S.docs[id]) S.docs[id] = { _t: 'e', cid };
+  const d = S.docs[id];
+  if (S.Q && S.Q.id === id) return vQuiz(S.Q, 'Examen final', back);
+  if (S.review === id && d.attempt) return vResult(d, 'Examen final', back, 'exam', id);
+  const pending = progressOf(c).slots.filter(s => !s.done && s.type !== 'exam').length;
+  let h = head('Examen final', esc(c.title), back) + noClaudeNote();
+  h += '<section class="card stack"><p>Environ ' + Q_EXAM + ' questions sur l\'ensemble du cours. Il compte pour ' + c.weights.e + ' % de la note. Une seule tentative est comptée.</p>' + (pending && !d.attempt ? '<p class="small muted">' + pending + ' séance' + (pending > 1 ? 's' : '') + ' du cours ne sont pas encore faites. Tu peux tout de même passer l\'examen.</p>' : '') +
+    (d.attempt ? '<b>Résultat : <span class="num">' + pc(d.attempt.score) + '</span></b><div class="row"><button class="btn" data-act="review" data-id="' + id + '">Revoir les corrections</button><a class="btn primary" href="#r-' + cid + '">Rapport du cours</a></div>' : '<div class="row"><button class="btn primary" data-act="startQuiz" data-kind="exam" data-id="' + id + '">' + (d.parts && Object.keys(d.parts).length ? 'Reprendre la préparation' : 'Commencer l\'examen') + '</button></div>') + '</section>';
+  return h;
+}
+function vQuiz(Q, title, back) {
+  const doc = S.docs[Q.id], total = doc.quiz.length;
+  const answered = Q.answers.filter(v => v !== undefined).length;
+  let h = head(title, Q.practice ? 'Entraînement : ce résultat ne change pas ta note.' : 'Choisis une réponse par question.', back);
+  h += '<form id="quizform" class="stack" novalidate>' + doc.quiz.map((q, i) => '<fieldset class="q"><legend><span class="qn">' + (i + 1) + '</span>' + esc(q.q) + '</legend>' + q.options.map((o, j) => '<label class="opt" for="q' + i + 'o' + j + '"><input type="radio" id="q' + i + 'o' + j + '" name="q' + i + '" value="' + j + '"' + (Q.answers[i] === j ? ' checked' : '') + '><span>' + esc(o) + '</span></label>').join('') + '</fieldset>').join('') +
+    '<div class="sticky"><span class="num" id="qcount">' + answered + ' / ' + total + ' répondues</span><button type="submit" class="btn primary" id="qsubmit">Valider mes réponses</button></div></form>';
+  return h;
+}
+function vResult(doc, title, back, kind, id) {
+  const a = (S.lastPractice && S.review === id && S.lastPractice) || doc.attempt, g = grade(a.score);
+  let h = head(title, S.lastPractice && S.review === id ? 'Entraînement : ta note officielle reste <b class="num">' + pc(doc.attempt ? doc.attempt.score : null) + '</b>.' : '', back);
+  h += '<section class="card row"><div class="grow"><span class="label">Score</span><div class="big num">' + pc(a.score) + '</div><div class="small muted">' + a.correct + ' bonnes réponses sur ' + a.total + (a.answers.includes(-1) ? ' · ' + a.answers.filter(v => v === -1).length + ' sans réponse' : '') + '</div></div><span class="chip ' + g.k + '">' + g.t + '</span></section>';
+  h += '<div class="stack">' + doc.quiz.map((q, i) => {
+    const pick = a.answers[i], ok = pick === q.answer;
+    return '<div class="q"><div style="font-weight:600;overflow-wrap:anywhere"><span class="qn">' + (i + 1) + '</span>' + esc(q.q) + ' ' + (ok ? '<span class="chip good">Juste</span>' : '<span class="chip bad">' + (pick === -1 ? 'Sans réponse' : 'Faux') + '</span>') + '</div>' +
+      q.options.map((o, j) => '<div class="opt ' + (j === q.answer ? 'ok' : j === pick ? 'ko' : '') + '"><span>' + esc(o) + (j === q.answer ? ' — bonne réponse' : j === pick ? ' — ta réponse' : '') + '</span></div>').join('') + (q.why ? '<div class="why">' + esc(q.why) + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+  h += '<div class="row"><button class="btn" data-act="closeReview">Fermer</button>' + (kind === 'exam' ? '<a class="btn primary" href="#r-' + doc.cid + '">Rapport du cours</a>' : '') + '</div>';
+  return h;
+}
+function vReport(cid) {
+  const c = getCourse(cid); if (!c) return vMissing();
+  const sc = scoresOf(c), g = grade(sc.final), r = c.report, back = ['#c-' + cid, c.title];
+  let h = head('Rapport · ' + c.title, sc.finished ? 'Cours terminé. Voici ton résultat final.' : 'Rapport provisoire : l\'examen final n\'est pas encore passé.', back);
+  h += '<section class="card stack"><div class="row"><div class="grow"><span class="label">' + (sc.finished ? 'Résultat final' : 'Résultat provisoire') + '</span><div class="big num">' + pc(sc.final) + '</div></div><span class="chip ' + g.k + '">' + g.t + '</span></div>' +
+    '<div class="scores"><div class="score"><span class="label">Interros du jour</span><span class="v">' + pc(sc.dAvg) + '</span>' + (sc.dAvg !== null ? bar(sc.dAvg, band(sc.dAvg)) : '') + '</div><div class="score"><span class="label">Interros de semaine</span><span class="v">' + pc(sc.wAvg) + '</span>' + (sc.wAvg !== null ? bar(sc.wAvg, band(sc.wAvg)) : '') + '</div><div class="score"><span class="label">Examen final</span><span class="v">' + pc(sc.exam) + '</span>' + (sc.exam !== null ? bar(sc.exam, band(sc.exam)) : '') + '</div></div>' +
+    '<p class="small muted">Note = ' + c.weights.d + ' % interros du jour + ' + c.weights.w + ' % interros de semaine + ' + c.weights.e + ' % examen' + (sc.finished ? '.' : ' (calculée sur les épreuves déjà passées).') + '</p></section>';
+  const items = sc.days.map((v, i) => ({ v, label: 'Jour ' + (i + 1), short: 'J' + (i + 1) })).concat(sc.weeks.map((v, i) => ({ v, label: 'Semaine ' + (i + 1), short: 'S' + (i + 1) })), [{ v: sc.exam, label: 'Examen', short: 'Ex' }]);
+  h += '<section class="card stack"><h2>Résultats par épreuve</h2>' + chart(items) + '</section>';
+  const weak = sc.days.map((v, i) => ({ v, i })).filter(x => x.v !== null && x.v < 60);
+  if (weak.length) h += '<section class="card stack"><h2>À retravailler</h2><ul class="plain">' + weak.map(x => '<li><a href="#j-' + cid + '-' + (x.i + 1) + '">Jour ' + (x.i + 1) + ' · ' + esc(dayDoc(cid, x.i + 1).title) + '</a> <span class="num muted">' + pc(x.v) + '</span></li>').join('') + '</ul></section>';
+  h += '<section class="card stack"><h2>Analyse de Claude</h2>';
+  if (r) h += '<p>' + esc(r.resume) + '</p>' + (r.forces.length ? '<div><span class="label">Points forts</span><ul class="plain">' + r.forces.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (r.lacunes.length ? '<div><span class="label">Lacunes</span><ul class="plain">' + r.lacunes.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (r.plan.length ? '<div><span class="label">Plan d\'action</span><ul class="plain">' + r.plan.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (r.verdict ? '<p><b>' + esc(r.verdict) + '</b></p>' : '');
+  else h += '<p class="muted">' + (sc.final === null ? 'Passe au moins une interro pour obtenir une analyse.' : 'Claude lit tes erreurs et rédige un rapport : forces, lacunes et plan d\'action.') + '</p>';
+  h += '<div class="row"><button class="btn primary" data-act="genReport" data-id="' + cid + '"' + (sc.final === null || S.sample === null ? ' disabled' : '') + '>' + (r ? 'Régénérer l\'analyse' : 'Générer l\'analyse') + '</button></div></section>';
+  return h;
+}
+function courseBilan(r, st) {
+  const c = r.c, sc = r.sc, p = progressOf(c), g = grade(sc.final), share = st.totalCoef ? r.coef / st.totalCoef * 100 : 0;
+  const items = sc.days.map((v, i) => ({ v, label: 'Jour ' + (i + 1), short: 'J' + (i + 1) })).concat(sc.weeks.map((v, i) => ({ v, label: 'Semaine ' + (i + 1), short: 'S' + (i + 1) })), [{ v: sc.exam, label: 'Examen', short: 'Ex' }]);
+  return '<details class="card cdet" data-cid="' + c.cid + '"' + (S.open.has(c.cid) ? ' open' : '') + '><summary><span class="grow"><b>' + esc(c.title) + '</b><br><span class="small muted">Coefficient <span class="num">' + r.coef + '</span> · <span class="num">' + round(share) + ' %</span> du cursus · <span class="num">' + p.done + '/' + p.total + '</span> séances</span></span>' +
+    (!manualState(c).complete ? '<span class="chip warn">Manuel ' + manualState(c).have + '/' + c.N + '</span>' : sc.finished ? '<span class="chip ' + g.k + '">' + g.t + '</span>' : '<span class="chip plain">' + (sc.final === null ? 'Pas commencé' : 'En cours') + '</span>') + '<b class="num">' + pc(sc.final) + '</b></summary>' +
+    '<div class="stack" style="margin-top:14px">' + bar(p.done / p.total * 100) +
+    '<div class="scores"><div class="score"><span class="label">Interros du jour · ' + c.weights.d + ' %</span><span class="v">' + pc(sc.dAvg) + '</span></div><div class="score"><span class="label">Interros de semaine · ' + c.weights.w + ' %</span><span class="v">' + pc(sc.wAvg) + '</span></div><div class="score"><span class="label">Examen final · ' + c.weights.e + ' %</span><span class="v">' + pc(sc.exam) + '</span></div></div>' +
+    (sc.final !== null ? chart(items) : '') +
+    '<div class="row"><div class="field"><label for="coef-' + c.cid + '">Pondération dans le cursus (coefficient)</label><input type="number" id="coef-' + c.cid + '" data-coef="' + c.cid + '" min="0.5" step="0.5" value="' + r.coef + '" style="max-width:150px"></div>' +
+    '<a class="btn" href="#c-' + c.cid + '">Planning du cours</a><a class="btn' + (sc.finished ? ' primary' : '') + '" href="#r-' + c.cid + '">Rapport du cours</a></div>' +
+    (S.confirmDel === c.cid ? '<div class="row"><span class="small">Supprimer ce cours et tous ses résultats ?</span><button class="btn danger small" data-act="delCourse" data-id="' + c.cid + '" data-kid="' + c.kid + '">Oui, supprimer</button><button class="btn small" data-act="cancelDel">Annuler</button></div>' : '<div><button class="btn small danger" data-act="confirmDel" data-id="' + c.cid + '">Supprimer ce cours</button></div>') + '</div></details>';
+}
+function vCursus(kid) {
+  const K = getCursus(kid); if (!K) return vMissing();
+  const st = cursusStats(K), mn = mention(st.score), done = st.finishedAll, ok = done && st.score >= PASS;
+  let h = head(K.title, K.goal ? esc(K.goal) : '', ['#cursus', 'Mes cursus']);
+  h += '<section class="card stack">';
+  if (ok) h += '<div class="notice" style="border-left-color:var(--good)"><span><b>Cursus validé.</b> Tu as terminé les ' + st.rows.length + ' cours avec la mention « ' + mn.t + ' ».</span></div>';
+  else if (done) h += '<div class="notice err"><span><b>Cursus non validé.</b> La note finale est sous ' + PASS + ' %. Reprends les cours les plus faibles.</span></div>';
+  h += '<div class="mention"><div class="grow"><span class="label">' + (done ? 'Note finale du cursus' : 'Note provisoire du cursus') + '</span><div class="big num">' + pc(st.score) + '</div></div>' + (mn ? '<span class="chip ' + mn.k + '" style="font-size:15px;padding:4px 14px">' + (done ? 'Mention ' : 'Provisoire · ') + mn.t + '</span>' : '') + '</div>' +
+    bar(st.total ? st.done / st.total * 100 : 0) + '<div class="small muted"><span class="num">' + st.finishedCount + '/' + st.rows.length + '</span> cours terminés · <span class="num">' + st.done + '/' + st.total + '</span> séances faites</div>';
+  if (st.rows.length) h += '<div class="list">' + st.rows.map(r => '<div class="item"><span class="what"><b>' + esc(r.c.title) + '</b><span>Coefficient <span class="num">' + r.coef + '</span> · <span class="num">' + round(r.coef / st.totalCoef * 100) + ' %</span> de la note du cursus</span></span><span class="num" style="min-width:64px;text-align:right">' + pc(r.sc.final) + '</span></div>').join('') + '</div>' +
+    '<p class="small muted">Note du cursus = somme de (note du cours × coefficient) ÷ somme des coefficients. Mentions : Passable dès 50 %, Assez bien 60, Bien 70, Très bien 80, Excellent 90.</p>';
+  h += '</section>';
+  h += '<section class="stack"><div class="row"><h2 class="grow">Cours du cursus</h2><a class="btn primary small" href="#nouveau-' + kid + '">Ajouter un cours</a></div>' +
+    (st.rows.length ? st.rows.map(r => courseBilan(r, st)).join('') : '<div class="card"><p class="muted">Aucun cours pour l\'instant. Ajoute ton premier manuel : il sera découpé en jours avec ses interros.</p></div>') + '</section>';
+  h += vPlanBuilder(K, st);
+  const a = K.analysis;
+  h += '<section class="card stack"><h2>Analyse du cursus</h2>';
+  if (a) h += '<p>' + esc(a.niveau) + '</p>' + (a.forces.length ? '<div><span class="label">Forces</span><ul class="plain">' + a.forces.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (a.priorites.length ? '<div><span class="label">Priorités</span><ul class="plain">' + a.priorites.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (a.manquants.length ? '<div><span class="label">Compétences pas encore couvertes</span><ul class="plain">' + a.manquants.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + (a.prochaine_etape ? '<p><b>' + esc(a.prochaine_etape) + '</b></p>' : '');
+  else h += '<p class="muted">Claude croise tes résultats, tes rapports de cours et ton objectif pour te dire quoi travailler ensuite.</p>';
+  h += '<div class="row"><button class="btn primary" data-act="genCursus" data-id="' + kid + '"' + (st.score === null || S.sample === null ? ' disabled' : '') + '>' + (a ? 'Mettre à jour l\'analyse' : 'Générer l\'analyse') + '</button>' + (st.score === null ? '<span class="small muted">Disponible après ta première interro.</span>' : '') + '</div></section>';
+  h += '<details class="card"><summary><b>Réglages du cursus</b></summary><div class="stack" style="margin-top:14px"><div class="field"><label for="ktitle">Nom</label><input type="text" id="ktitle" data-kid="' + kid + '" maxlength="80" value="' + esc(K.title) + '"></div><div class="field"><label for="kgoal">Objectif</label><input type="text" id="kgoal" data-kid="' + kid + '" maxlength="160" value="' + esc(K.goal || '') + '"></div>' +
+    (S.confirmDel === 'k' + kid ? '<div class="row"><span class="small">Supprimer ce cursus, ses cours et tous leurs résultats ?</span><button class="btn danger small" data-act="delCursus" data-id="' + kid + '">Oui, supprimer</button><button class="btn small" data-act="cancelDel">Annuler</button></div>' : '<div><button class="btn small danger" data-act="confirmDelK" data-id="' + kid + '">Supprimer le cursus</button></div>') + '</div></details>';
+  return h;
+}
+
+/* ---------- nouveau cours ---------- */
+const SAMPLE = '# 1. Pourquoi Power BI\n\nPower BI est une suite d\'outils de Microsoft pour transformer des données en rapports interactifs. Elle comprend Power BI Desktop pour construire les rapports, le service Power BI en ligne pour les partager, et les applications mobiles pour les consulter.\n\nUn projet Power BI suit toujours le même fil : se connecter aux données, les préparer, les modéliser, puis les visualiser.\n\n## Les trois couches\n\n- Power Query : connexion et transformation des données.\n- Le modèle : tables, relations et mesures.\n- Les visuels : graphiques, tableaux et segments.\n\n# 2. Préparer les données avec Power Query\n\nPower Query ouvre un éditeur où chaque action devient une étape enregistrée. On peut supprimer des colonnes, filtrer des lignes, changer des types, fusionner ou ajouter des requêtes.\n\nBonne pratique : nettoyer au plus près de la source et donner des noms clairs aux étapes. Une étape mal placée, comme un changement de type avant un filtre, peut provoquer des erreurs.\n\n## Types de données\n\nUne date lue comme du texte empêche toute analyse dans le temps. Vérifie toujours les types après l\'import : nombre entier, décimal, date, texte.\n\n# 3. Le modèle de données\n\nUn bon modèle suit le schéma en étoile : une table de faits au centre (les ventes, par exemple) entourée de tables de dimensions (produits, clients, calendrier).\n\nLes relations relient les tables par une clé. La cardinalité la plus courante est un à plusieurs : une ligne de la dimension correspond à plusieurs lignes de faits. Le filtre se propage de la dimension vers les faits.\n\n## La table calendrier\n\nUne table de dates complète et continue est indispensable pour les calculs dans le temps, comme le cumul annuel ou la comparaison avec l\'année précédente.\n\n# 4. Les mesures DAX\n\nDAX est le langage de formules de Power BI. Une colonne calculée est évaluée ligne par ligne et stockée dans le modèle. Une mesure est évaluée à la demande, selon le contexte de filtre du visuel.\n\nExemple de mesure simple : Total ventes = SUM(Ventes[Montant]).\n\nLa fonction CALCULATE modifie le contexte de filtre. Par exemple, CALCULATE([Total ventes], Produits[Categorie] = "Vélos") calcule le total pour une seule catégorie.\n\n# 5. Concevoir un rapport lisible\n\nUn bon rapport répond à une question précise. Place les indicateurs clés en haut à gauche, limite le nombre de visuels, et choisis le graphique selon le message : barres pour comparer, courbes pour une évolution, cartes pour un chiffre unique.\n\nLes segments (slicers) permettent au lecteur de filtrer. Garde une palette de couleurs sobre et utilise la couleur pour attirer l\'attention, pas pour décorer.';
+
+function newDraft(kid) {
+  const ks = cursusList();
+  return { mode: 'file', about: '', level: 'Débutant', title: '', kid: kid && getCursus(kid) ? kid : ks.length ? ks[0].kid : '__new', newKid: 'Cursus data analyst', coef: 1, text: '', N: 5, perWeek: 5, start: todayStr(), fileMsg: '' };
+}
+function vNew(kid) {
+  if (!S.draft) S.draft = newDraft(kid);
+  const D = S.draft, ai = D.mode === 'ai';
+  const opts = cursusList().map(k => '<option value="' + esc(k.kid) + '"' + (D.kid === k.kid ? ' selected' : '') + '>' + esc(k.title) + '</option>').join('') + '<option value="__new"' + (D.kid === '__new' ? ' selected' : '') + '>Nouveau cursus…</option>';
+  return head('Ajouter un cours', ai ? 'Claude écrit le manuel pour toi, une leçon par jour.' : 'Dépose ton manuel ou colle son texte. Tu verras le découpage avant de valider.', ['#cursus', 'Mes cursus']) +
+    '<section class="card stack"><div class="field"><label for="f-mode">Source du cours</label><select id="f-mode"><option value="file"' + (ai ? '' : ' selected') + '>Déposer ou coller un manuel</option><option value="ai"' + (ai ? ' selected' : '') + '>Générer le manuel avec l\'IA</option></select></div>' +
+    '<div class="cols"><div class="field"><label for="f-title">' + (ai ? 'Sujet du cours' : 'Titre du cours') + '</label><input type="text" id="f-title" maxlength="100" value="' + esc(D.title) + '" placeholder="' + (ai ? 'Power BI : de zéro aux tableaux de bord' : 'Manuel Power BI') + '"></div>' +
+    '<div class="field"><label for="f-kid">Cursus</label><select id="f-kid">' + opts + '</select></div>' +
+    '<div class="field" id="f-newk-wrap"' + (D.kid === '__new' ? '' : ' hidden') + '><label for="f-newk">Nom du nouveau cursus</label><input type="text" id="f-newk" maxlength="80" value="' + esc(D.newKid) + '"></div>' +
+    '<div class="field"><label for="f-coef">Coefficient dans le cursus</label><input type="number" id="f-coef" min="0.5" step="0.5" value="' + esc(D.coef) + '"></div></div>' +
+    (ai ? '<div class="cols"><div class="field"><label for="f-level">Niveau de départ</label><select id="f-level">' + ['Débutant', 'Intermédiaire', 'Avancé'].map(l => '<option' + (D.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div></div><div class="field"><label for="f-about">Ce que tu veux apprendre (facultatif)</label><textarea id="f-about" style="font-family:var(--font-body);font-size:15px;min-height:90px" placeholder="Par exemple : mesures DAX, modélisation, publication des rapports">' + esc(D.about) + '</textarea></div>' :
+      '<div class="drop" id="drop"><b>Dépose un fichier ici</b><span class="muted small">Texte (.txt, .md), Word (.docx) ou PDF avec du texte sélectionnable</span><label class="btn" for="f-file">Choisir un fichier</label><input type="file" id="f-file" accept=".txt,.md,.markdown,.docx,.pdf,text/plain" hidden><span class="small" id="f-filemsg" role="status">' + esc(D.fileMsg) + '</span></div>' +
+      '<div class="field"><label for="f-text">Ou colle le texte du cours</label><textarea id="f-text" placeholder="# Chapitre 1 …">' + esc(D.text) + '</textarea></div>') + '</section>' +
+    '<section class="card stack" id="f-plan"></section>';
+}
+function updatePlan() {
+  const D = S.draft, box = $('#f-plan'); if (!box) return;
+  if (D.mode === 'ai') {
+    D.N = clamp(D.N || 7, 3, 45);
+    const dates = studyDates(D.start || todayStr(), D.N + 1, D.perWeek);
+    box.innerHTML = noClaudeNote() + '<div class="cols"><div class="field"><label for="f-days">Nombre de jours</label><input type="number" id="f-days" min="3" max="45" value="' + D.N + '"></div><div class="field"><label for="f-perweek">Jours d\'étude par semaine</label><select id="f-perweek"><option value="5"' + (D.perWeek === 5 ? ' selected' : '') + '>5 (lundi à vendredi)</option><option value="6"' + (D.perWeek === 6 ? ' selected' : '') + '>6 (lundi à samedi)</option><option value="7"' + (D.perWeek === 7 ? ' selected' : '') + '>7 (tous les jours)</option></select></div><div class="field"><label for="f-start">Début</label><input type="date" id="f-start" value="' + esc(D.start) + '"></div></div>' +
+      '<p class="small muted">Du ' + esc(fmtDate(dates[0])) + ' au ' + esc(fmtDate(dates[D.N - 1])) + ', puis ' + Math.ceil(D.N / D.perWeek) + ' interro(s) de semaine et l\'examen le ' + esc(fmtDate(dates[D.N])) + '. Claude rédige une leçon de 700 à 900 mots par jour, ce qui prend environ une minute par leçon.</p>' +
+      '<div class="row"><button class="btn primary" data-act="createAI"' + (D.title.trim() && S.sample !== null ? '' : ' disabled') + '>Créer et rédiger le manuel</button>' + (D.title.trim() ? '' : '<span class="small muted">Indique le sujet du cours pour continuer.</span>') + '</div>';
+    return;
+  }
+  const w = words(D.text);
+  if (!w) { box.innerHTML = '<p class="muted">Le découpage s\'affichera ici dès que le cours sera chargé.</p>'; return; }
+  const blocks = parseBlocks(D.text), maxN = Math.max(1, blocks.length), minN = Math.max(1, Math.ceil(D.text.length / 90000));
+  D.N = clamp(D.N || 5, minN, maxN);
+  const days = splitDays(D.text, D.N), dates = studyDates(D.start || todayStr(), days.length, D.perWeek);
+  box.innerHTML = '<div class="row"><span class="chip"><span class="num">' + w.toLocaleString('fr-FR') + '</span> mots</span><span class="chip plain">lecture totale environ ' + Math.max(1, round(w / 200)) + ' min</span></div>' +
+    '<div class="cols"><div class="field"><label for="f-days">Nombre de jours</label><input type="number" id="f-days" min="' + minN + '" max="' + Math.min(maxN, 90) + '" value="' + D.N + '"></div><div class="field"><label for="f-perweek">Jours d\'étude par semaine</label><select id="f-perweek"><option value="5"' + (D.perWeek === 5 ? ' selected' : '') + '>5 (lundi à vendredi)</option><option value="6"' + (D.perWeek === 6 ? ' selected' : '') + '>6 (lundi à samedi)</option><option value="7"' + (D.perWeek === 7 ? ' selected' : '') + '>7 (tous les jours)</option></select></div><div class="field"><label for="f-start">Début</label><input type="date" id="f-start" value="' + esc(D.start) + '"></div></div>' +
+    '<div class="list">' + days.map((d, i) => '<div class="item"><span class="when">' + esc(fmtDate(dates[i])) + '</span><span class="what"><b>Jour ' + d.n + ' · ' + esc(d.title) + '</b><span><span class="num">' + d.words + '</span> mots · ' + Math.max(1, round(d.words / 200)) + ' min</span></span></div>').join('') + '</div>' +
+    '<p class="small muted">' + Math.ceil(days.length / D.perWeek) + ' interro' + (Math.ceil(days.length / D.perWeek) > 1 ? 's' : '') + ' de semaine et un examen final suivront. Le découpage suit les titres du cours quand il en trouve.</p>' +
+    '<div class="row"><button class="btn primary" data-act="create"' + (D.title.trim() ? '' : ' disabled') + '>Créer le parcours</button>' + (D.title.trim() ? '' : '<span class="small muted">Donne un titre au cours pour continuer.</span>') + '</div>';
+}
+async function createCourse(textOverride, titleOverride, kidOverride, Nov) {
+  const D = S.draft || newDraft();
+  const text = textOverride || D.text, title = (titleOverride || D.title).trim();
+  let kid = kidOverride || D.kid;
+  const days = splitDays(text, Nov || D.N); if (!days.length || !title) return;
+  if (kid === '__new') {
+    const nt = (D.newKid || '').trim();
+    if (!nt) { S.err = 'Donne un nom au nouveau cursus.'; render(); return; }
+    kid = await makeCursus(nt, '');
+  }
+  S.busy = { msg: 'Création du parcours…' }; render();
+  const cid = Date.now().toString(36);
+  S.docs['c_' + cid] = { _t: 'c', cid, kid, coef: Number(D.coef) > 0 ? Number(D.coef) : 1, title, start: D.start || todayStr(), perWeek: D.perWeek || 5, N: days.length, weights: Object.assign({}, WEIGHTS), createdAt: new Date().toISOString() };
+  await save('c_' + cid);
+  for (const d of days) { const id = 'd_' + cid + '_' + d.n; S.docs[id] = { _t: 'd', cid, n: d.n, title: d.title, text: d.text }; await save(id); }
+  S.draft = null; S.busy = null; location.hash = 'c-' + cid;
+}
+
+/* ---------- routage et rendu ---------- */
+function render() {
+  const app = $('#app'); if (!app) return;
+  const r = (location.hash || '#aujourdhui').slice(1), parts = r.split('-'), k = parts[0];
+  document.querySelectorAll('#nav a').forEach(a => { if (a.dataset.r === (['c', 'j', 's', 'e', 'r', 'k', 'nouveau', 'nk', 'cours', 'bilan'].includes(k) ? 'cursus' : k)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  let h = '';
+  if (S.busy) h += '<div class="busy" role="status"><span class="spin"></span><span class="grow">' + esc(S.busy.msg) + (S.busy.ctl ? '<br><span class="small muted">Cela peut prendre une minute.</span>' : '') + '</span>' + (S.busy.ctl ? '<button class="btn small" data-act="cancelBusy">Annuler</button>' : '') + '</div>';
+  if (S.err) h += '<div class="notice err" role="alert"><span>' + esc(S.err) + '</span><button class="btn small" data-act="dismissErr">Fermer</button></div>';
+  if (store.mode !== 'db' && S.ready) h += '<div class="notice"><span>Ton espace en ligne n\'est pas joignable ici. ' + (store.mode === 'local' ? 'Les données restent dans ce navigateur.' : 'Les données seront perdues à la fermeture de la page.') + '</span></div>';
+  if (!S.ready) h += '<div class="busy"><span class="spin"></span><span>Chargement de ton espace…</span></div>';
+  else if (k === 'nouveau') h += vNew(parts[1]);
+  else if (k === 'nk') h += vNewCursus();
+  else if (k === 'cursus' || k === 'cours' || k === 'bilan') h += vCursusList();
+  else if (k === 'k') h += vCursus(parts[1]);
+  else if (k === 'c') h += vCourse(parts[1]);
+  else if (k === 'j') h += vDay(parts[1], Number(parts[2]));
+  else if (k === 's') h += vWeek(parts[1], Number(parts[2]));
+  else if (k === 'e') h += vExam(parts[1]);
+  else if (k === 'r') h += vReport(parts[1]);
+  else h += vToday();
+  app.innerHTML = h;
+  $('#foot').textContent = S.ready ? (store.mode === 'db' ? 'Tes cours et tes résultats sont enregistrés dans ton espace privé et disponibles sur tous tes appareils.' : '') : '';
+  if (k === 'nouveau' && S.ready) updatePlan();
+}
+window.addEventListener('hashchange', () => { const hp = (location.hash || '').slice(1).split('-'); if (hp[0] === 'nouveau' && hp[1] && S.draft && getCursus(hp[1])) S.draft.kid = hp[1]; S.err = ''; S.review = null; S.confirmDel = null; if (S.Q && S.Q.id && !location.hash.includes(S.Q.id.split('_').slice(1).join('-'))) S.Q = null; render(); window.scrollTo(0, 0); });
+
+/* ---------- événements ---------- */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const act = t.dataset.act, id = t.dataset.id;
+  if (act === 'dismissErr') { S.err = ''; render(); }
+  else if (act === 'cancelBusy') { if (S.busy && S.busy.ctl) S.busy.ctl.abort(); }
+  else if (act === 'startQuiz') startQuiz(t.dataset.kind, id, !!t.dataset.practice);
+  else if (act === 'review') { S.review = id; S.lastPractice = null; render(); window.scrollTo(0, 0); }
+  else if (act === 'closeReview') { S.review = null; S.lastPractice = null; render(); }
+  else if (act === 'confirmDel') { S.confirmDel = id; render(); }
+  else if (act === 'confirmDelK') { S.confirmDel = 'k' + id; render(); }
+  else if (act === 'createCursus') { const D = S.kdraft; if (!D || !D.title.trim()) return; const kid = await makeCursus(D.title.trim(), D.goal.trim()); S.kdraft = null; location.hash = 'k-' + kid; }
+  else if (act === 'delCursus') {
+    const cids = courses().filter(c => c.kid === id).map(c => c.cid);
+    const ids = Object.keys(S.docs).filter(k => cids.includes(S.docs[k].cid) || k === 'k_' + id);
+    ids.forEach(k => { delete S.docs[k]; store.del(k); }); S.confirmDel = null; location.hash = 'cursus';
+  }
+  else if (act === 'genCursus') genCursus(id);
+  else if (act === 'genPlan') genPlan(id);
+  else if (act === 'cancelPlan') { S.plan = null; render(); }
+  else if (act === 'createPlan') createPlanCourses();
+  else if (act === 'writeManual') writeManuals([id]);
+  else if (act === 'writeAll') writeManuals(courses().filter(c => c.kid === id && !manualState(c).complete).map(c => c.cid));
+  else if (act === 'createAI') createAICourse();
+  else if (act === 'cancelDel') { S.confirmDel = null; render(); }
+  else if (act === 'delCourse') {
+    const ids = Object.keys(S.docs).filter(k => S.docs[k].cid === id || k === 'c_' + id);
+    ids.forEach(k => { delete S.docs[k]; store.del(k); }); S.confirmDel = null; if (location.hash === '#k-' + t.dataset.kid) render(); else location.hash = 'k-' + (t.dataset.kid || '');
+  }
+  else if (act === 'genReport') genReport(id);
+  else if (act === 'create') createCourse();
+  else if (act === 'seed') { S.draft = newDraft(); S.draft.perWeek = 5; const kid = cursusList()[0] ? cursusList()[0].kid : await makeCursus('Cursus data analyst', 'Devenir un meilleur data analyst'); await createCourse(SAMPLE, 'Introduction à Power BI (exemple)', kid, 3); }
+});
+document.addEventListener('change', async e => {
+  const t = e.target, D = S.draft;
+  if (t.id === 'quizform' || (t.name && /^q\d+$/.test(t.name) && S.Q)) { S.Q.answers[Number(t.name.slice(1))] = Number(t.value); const n = S.Q.answers.filter(v => v !== undefined).length; $('#qcount').textContent = n + ' / ' + S.docs[S.Q.id].quiz.length + ' répondues'; return; }
+  if (t.id === 'plan-level') { S.planLevel = t.value; return; }
+  if (S.plan && t.dataset && (t.dataset.plan !== undefined || t.dataset.planCoef !== undefined || t.dataset.planDays !== undefined)) {
+    if (t.dataset.plan !== undefined) S.plan.items[Number(t.dataset.plan)].on = t.checked;
+    else if (t.dataset.planCoef !== undefined) S.plan.items[Number(t.dataset.planCoef)].coef = clamp(Number(t.value) || 1, 0.5, 5);
+    else S.plan.items[Number(t.dataset.planDays)].days = clamp(round(Number(t.value) || 7), 3, 45);
+    return;
+  }
+  if (t.dataset && t.dataset.coef) { const c = getCourse(t.dataset.coef); if (c) { c.coef = Math.max(0.5, Number(t.value) || 1); await save('c_' + c.cid); render(); } return; }
+  if (t.id === 'ktitle' || t.id === 'kgoal') { const K = getCursus(t.dataset.kid); if (K) { if (t.id === 'ktitle') K.title = t.value.trim() || K.title; else K.goal = t.value.trim(); await save('k_' + K.kid); } return; }
+  if (!D) return;
+  if (t.id === 'f-mode') { D.mode = t.value; render(); }
+  else if (t.id === 'f-level') D.level = t.value;
+  else if (t.id === 'f-kid') { D.kid = t.value; $('#f-newk-wrap').hidden = t.value !== '__new'; }
+  else if (t.id === 'f-coef') D.coef = Number(t.value) > 0 ? Number(t.value) : 1;
+  else if (t.id === 'f-days') { D.N = Number(t.value) || 5; updatePlan(); }
+  else if (t.id === 'f-perweek') { D.perWeek = Number(t.value); updatePlan(); }
+  else if (t.id === 'f-start') { D.start = t.value || todayStr(); updatePlan(); }
+  else if (t.id === 'f-file' && t.files[0]) handleFile(t.files[0]);
+});
+document.addEventListener('input', e => {
+  const t = e.target, KD = S.kdraft;
+  if (KD && (t.id === 'k-title' || t.id === 'k-goal')) { if (t.id === 'k-title') KD.title = t.value; else KD.goal = t.value; const b = $('#k-create'); if (b) b.disabled = !KD.title.trim(); return; }
+  const D = S.draft; if (!D) return;
+  if (t.id === 'f-title') { D.title = t.value; const b = $('#f-plan [data-act="create"], #f-plan [data-act="createAI"]'); if (b) b.disabled = !t.value.trim() || (b.dataset.act === 'createAI' && S.sample === null); }
+  else if (t.id === 'f-newk') D.newKid = t.value;
+  else if (t.id === 'f-about') D.about = t.value;
+  else if (t.id === 'f-text') { D.text = t.value; clearTimeout(window.__pt); window.__pt = setTimeout(() => { D.N = clamp(Math.ceil(words(D.text) / 800), 3, 45); updatePlan(); }, 400); }
+});
+document.addEventListener('toggle', e => { const t = e.target; if (t.dataset && t.dataset.cid) { if (t.open) S.open.add(t.dataset.cid); else S.open.delete(t.dataset.cid); } }, true);
+document.addEventListener('submit', e => { if (e.target.id === 'quizform') { e.preventDefault(); submitQuiz(); } });
+async function handleFile(file) {
+  const D = S.draft, msg = $('#f-filemsg'); msg.textContent = 'Lecture de ' + file.name + '…';
+  try {
+    const txt = await readFileText(file);
+    if (words(txt) < 30) throw new Error('vide');
+    D.text = txt; D.fileMsg = file.name + ' chargé'; if (!D.title.trim()) D.title = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+    D.N = clamp(Math.ceil(words(txt) / 800), 3, 45);
+    render();
+  } catch (err) {
+    D.fileMsg = err.message === 'format' ? 'Format non pris en charge. Utilise .txt, .md, .docx ou .pdf.' : err.message === 'vide' ? 'Aucun texte trouvé. Un PDF scanné n\'est pas lisible : colle le texte à la place.' : 'Lecture impossible. Colle le texte du cours à la place.';
+    msg.textContent = D.fileMsg;
+  }
+}
+document.addEventListener('dragover', e => { const d = e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest('#drop'); if (d) d.classList.remove('over'); });
+document.addEventListener('drop', e => { const d = e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.remove('over'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); } });
+
+/* ---------- démarrage ---------- */
+(async () => {
+  render();
+  await store.init();
+  try { S.docs = await store.loadAll(); }
+  catch (e) { store.mode = 'mem'; S.docs = {}; S.err = 'Ton espace en ligne ne répond pas. Recharge la page pour réessayer avant d\'ajouter des cours.'; }
+  try {
+    const orphans = courses().filter(c => !c.kid);
+    if (orphans.length) {
+      const legacy = S.docs.meta && S.docs.meta.goal;
+      const kid = cursusList()[0] ? cursusList()[0].kid : await makeCursus('Cursus data analyst', legacy || 'Devenir un meilleur data analyst');
+      for (const c of orphans) { c.kid = kid; c.coef = c.coef || 1; await save('c_' + c.cid); }
+    }
+  } catch (e) { /* migration facultative */ }
+  S.ready = true; render();
+  use('sample').then(s => { S.sample = s || null; const k = (location.hash || '').slice(1).split('-')[0]; if (k !== 'nouveau' && !S.Q && !S.busy) render(); });
+})();
+})();
+</script>
+
+</body></html>
