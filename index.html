@@ -261,7 +261,12 @@ const S = { planLevel: 'Débutant', open: new Set(), docs: {}, ready: false, sam
 const save = id => store.set(id, S.docs[id]);
 const cursusList = () => Object.values(S.docs).filter(d => d._t === 'k').sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
 const getCursus = kid => S.docs['k_' + kid];
-const courses = () => Object.values(S.docs).filter(d => d._t === 'c').sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
+const posOf = c => c.pos ?? Date.parse(c.createdAt);
+const courses = () => Object.values(S.docs).filter(d => d._t === 'c').sort((a, b) => posOf(a) - posOf(b));
+const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé', 'Expert'];
+const TONES = ['Clair et équilibré', 'Très simple, pas à pas', 'Conversation chaleureuse', 'Coach motivant', 'Académique et rigoureux', 'Pratique, par les exemples', 'Raconté avec des histoires', 'Direct et concis'];
+const levelOf = c => c.level || (c.gen && c.gen.level) || 'Débutant';
+const opts = (list, v) => list.map(x => '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>').join('');
 const getCourse = cid => S.docs['c_' + cid];
 const dayDoc = (cid, n) => S.docs['d_' + cid + '_' + n];
 const weekDoc = (cid, w) => S.docs['w_' + cid + '_' + w];
@@ -593,7 +598,7 @@ function nextStart(kid) {
 }
 async function makeCourseShell(o) {
   const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
-  S.docs['c_' + cid] = { _t: 'c', cid, kid: o.kid, coef: o.coef, title: o.title, start: o.start, perWeek: o.perWeek, N: o.N, weights: Object.assign({}, WEIGHTS), createdAt: new Date().toISOString(), gen: { level: o.level, topic: o.topic, outline: null } };
+  S.docs['c_' + cid] = { _t: 'c', cid, kid: o.kid, coef: o.coef, title: o.title, start: o.start, perWeek: o.perWeek, N: o.N, weights: Object.assign({}, WEIGHTS), createdAt: new Date().toISOString(), gen: { level: o.level, topic: o.topic, outline: null }, level: o.level, tone: o.tone || S.tone || TONES[0] };
   await save('c_' + cid);
   for (let n = 1; n <= o.N; n++) { const id = 'd_' + cid + '_' + n; S.docs[id] = { _t: 'd', cid, n, title: 'Jour ' + n, text: '' }; await save(id); }
   return cid;
@@ -659,7 +664,7 @@ async function writeManualCore(cid, ctl) {
     const d = dayDoc(cid, n); if (!d || d.text) continue;
     setBusy('« ' + c.title + ' » : rédaction du jour ' + n + ' sur ' + c.N + '…', ctl);
     const o = c.gen.outline[n - 1];
-    const res = await S.sample('Tu es un professeur expérimenté. Rédige la leçon du jour ' + n + ' sur ' + c.N + ' du cours « ' + c.title + ' » (niveau ' + c.gen.level + ', objectif de l\'apprenant : ' + goal + ').\n\nProgramme de référence :\n' + (c.gen.ref || '') + '\n\nPlan complet du cours :\n' + plan + '\n\nCette leçon : « ' + o.title + ' ». Points à couvrir : ' + (o.points.join(' ; ') || 'selon le plan') + '.\n\n' +
+    const res = await S.sample('Tu es un professeur expérimenté. Rédige la leçon du jour ' + n + ' sur ' + c.N + ' du cours « ' + c.title + ' » (niveau ' + levelOf(c) + ', ton demandé : ' + (c.tone || TONES[0]) + (c.toneNote ? ' ; consigne de l\'apprenant sur le style : ' + c.toneNote : '') + '. Adapte le style à ce ton sans réduire la rigueur ; objectif de l\'apprenant : ' + goal + ').\n\nProgramme de référence :\n' + (c.gen.ref || '') + '\n\nPlan complet du cours :\n' + plan + '\n\nCette leçon : « ' + o.title + ' ». Points à couvrir : ' + (o.points.join(' ; ') || 'selon le plan') + '.\n\n' +
       'Format : Markdown en français. Commence par le titre « # ' + o.title + ' ». Entre 1800 et 2500 mots, au niveau d’un étudiant à l’université. Présente les théories et leurs limites, les méthodes, une étude de cas, puis des exercices avec leurs corrigés. Explique clairement, donne les définitions utiles, un exemple concret pas à pas (avec formules ou code si pertinent), les erreurs fréquentes, puis termine par « ## À retenir » avec 4 à 6 puces. Ne répète pas le contenu des autres jours, n\'écris ni introduction générale ni conclusion du cours, et ne parle pas de toi. Réponds uniquement avec la leçon.', { signal: ctl.signal });
     const text = String(res.text || '').trim();
     if (text.length < 300) throw { code: 'empty_completion' };
@@ -684,7 +689,8 @@ async function createAICourse() {
 function vPlanBuilder(K, st) {
   const P = S.plan && S.plan.kid === K.kid ? S.plan : null, pending = st.rows.filter(r => !manualState(r.c).complete).length, off = S.sample === null ? ' disabled' : '';
   let h = '<section class="card stack"><h2>Construire avec l\'IA</h2><p class="muted">Dis ce que tu veux atteindre : l’IA propose les cours à suivre dans l\'ordre, puis rédige chaque manuel jour par jour. Il ne peut pas importer un cours existant depuis un site ; il écrit des manuels originaux.</p>' + noClaudeNote() +
-    '<div class="row"><div class="field"><label for="plan-level">Ton niveau de départ</label><select id="plan-level">' + ['Débutant', 'Intermédiaire', 'Avancé'].map(l => '<option' + (S.planLevel === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label for="plan-tone">Ton des cours</label><select id="plan-tone" data-newtone>' + opts(TONES, S.tone) + '</select></div>' +
+    '<div class="row"><div class="field"><label for="plan-level">Ton niveau de départ</label><select id="plan-level">' + LEVELS.map(l => '<option' + (S.planLevel === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
     '<button class="btn primary" data-act="genPlan" data-id="' + K.kid + '" style="align-self:flex-end"' + off + '>' + (P ? 'Proposer un autre plan' : 'Proposer un plan de formation') + '</button>' +
     (pending ? '<button class="btn" data-act="writeAll" data-id="' + K.kid + '" style="align-self:flex-end"' + off + '>Rédiger les manuels manquants (' + pending + ')</button>' : '') + '</div>';
   if (P) {
@@ -752,6 +758,7 @@ function vCourse(cid) {
   const K = getCursus(c.kid);
   let h = head(c.title, (K ? '<a class="chip" style="text-decoration:none" href="#k-' + K.kid + '">' + esc(K.title) + '</a> &nbsp;' : '') + 'coefficient <b class="num">' + (c.coef || 1) + '</b> · ' + c.N + ' jours · ' + c.perWeek + ' jours d\'étude par semaine · début le ' + esc(fmtDate(c.start)), K ? ['#k-' + K.kid, K.title] : ['#cursus', 'Mes cursus']);
   h += manualBanner(c);
+  if (c.gen) h += '<section class="card stack"><div class="field"><label for="c-tone">Ton des prochaines leçons</label><select id="c-tone" data-tone="' + cid + '">' + opts(TONES, c.tone || TONES[0]) + '</select></div><div class="field"><label for="c-note">Précision (facultatif)</label><input type="text" id="c-note" maxlength="200" data-note="' + cid + '" value="' + esc(c.toneNote || '') + '" placeholder="Ex. : beaucoup d’exemples africains"></div></section>';
   h += '<section class="card stack"><div class="row"><div class="grow"><span class="label">' + (sc.finished ? 'Note finale' : 'Note provisoire') + '</span><div class="big num">' + pc(sc.final) + '</div></div><span class="chip ' + g.k + '">' + g.t + '</span></div>' + bar(p.done / p.total * 100) + '<div class="small muted"><span class="num">' + p.done + '/' + p.total + '</span> séances terminées</div>' +
     '<div class="scores"><div class="score"><span class="label">Interros du jour · ' + c.weights.d + ' %</span><span class="v">' + pc(sc.dAvg) + '</span></div><div class="score"><span class="label">Interros de semaine · ' + c.weights.w + ' %</span><span class="v">' + pc(sc.wAvg) + '</span></div><div class="score"><span class="label">Examen final · ' + c.weights.e + ' %</span><span class="v">' + pc(sc.exam) + '</span></div></div>' +
     '<div class="row"><a class="btn' + (sc.finished ? ' primary' : '') + '" href="#r-' + cid + '">' + (sc.finished ? 'Voir le rapport du cours' : 'Rapport provisoire') + '</a></div></section>';
@@ -863,7 +870,7 @@ function vCursus(kid) {
   else if (done) h += '<div class="notice err"><span><b>Cursus non validé.</b> La note finale est sous ' + PASS + ' %. Reprends les cours les plus faibles.</span></div>';
   h += '<div class="mention"><div class="grow"><span class="label">' + (done ? 'Note finale du cursus' : 'Note provisoire du cursus') + '</span><div class="big num">' + pc(st.score) + '</div></div>' + (mn ? '<span class="chip ' + mn.k + '" style="font-size:15px;padding:4px 14px">' + (done ? 'Mention ' : 'Provisoire · ') + mn.t + '</span>' : '') + '</div>' +
     bar(st.total ? st.done / st.total * 100 : 0) + '<div class="small muted"><span class="num">' + st.finishedCount + '/' + st.rows.length + '</span> cours terminés · <span class="num">' + st.done + '/' + st.total + '</span> séances faites</div>';
-  if (st.rows.length) h += '<div class="list">' + st.rows.map(r => '<div class="item"><span class="what"><b>' + esc(r.c.title) + '</b><span>Coefficient <span class="num">' + r.coef + '</span> · <span class="num">' + round(r.coef / st.totalCoef * 100) + ' %</span> de la note du cursus</span></span><span class="num" style="min-width:64px;text-align:right">' + pc(r.sc.final) + '</span></div>').join('') + '</div>' +
+  if (st.rows.length) h += '<div class="row"><button class="btn small" data-bylevel="' + kid + '">Classer par niveau</button><span class="small muted">ou fais glisser ☰</span></div><div class="list" data-kid="' + kid + '">' + st.rows.map(r => '<div class="item" data-cid="' + r.c.cid + '" style="flex-wrap:wrap;gap:8px"><span data-grip style="cursor:grab;touch-action:none;user-select:none;padding:8px;font-size:20px">☰</span><span class="what" style="flex:1;min-width:170px"><a href="#c-' + r.c.cid + '"><b>' + esc(r.c.title) + '</b></a><span>Coefficient <span class="num">' + r.coef + '</span> · <span class="num">' + round(r.coef / st.totalCoef * 100) + ' %</span> de la note du cursus</span></span><select data-lvl="' + r.c.cid + '" aria-label="Niveau">' + opts(LEVELS, levelOf(r.c)) + '</select><button class="btn small" data-mv="-1" aria-label="Monter">▲</button><button class="btn small" data-mv="1" aria-label="Descendre">▼</button><span class="num" style="min-width:64px;text-align:right">' + pc(r.sc.final) + '</span></div>').join('') + '</div>' +
     '<p class="small muted">Note du cursus = somme de (note du cours × coefficient) ÷ somme des coefficients. Mentions : Passable dès 50 %, Assez bien 60, Bien 70, Très bien 80, Excellent 90.</p>';
   h += '</section>';
   h += '<section class="stack"><div class="row"><h2 class="grow">Cours du cursus</h2><a class="btn primary small" href="#nouveau-' + kid + '">Ajouter un cours</a></div>' +
@@ -896,7 +903,7 @@ function vNew(kid) {
     '<div class="field"><label for="f-kid">Cursus</label><select id="f-kid">' + opts + '</select></div>' +
     '<div class="field" id="f-newk-wrap"' + (D.kid === '__new' ? '' : ' hidden') + '><label for="f-newk">Nom du nouveau cursus</label><input type="text" id="f-newk" maxlength="80" value="' + esc(D.newKid) + '"></div>' +
     '<div class="field"><label for="f-coef">Coefficient dans le cursus</label><input type="number" id="f-coef" min="0.5" step="0.5" value="' + esc(D.coef) + '"></div></div>' +
-    (ai ? '<div class="cols"><div class="field"><label for="f-level">Niveau de départ</label><select id="f-level">' + ['Débutant', 'Intermédiaire', 'Avancé'].map(l => '<option' + (D.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div></div><div class="field"><label for="f-about">Ce que tu veux apprendre (facultatif)</label><textarea id="f-about" style="font-family:var(--font-body);font-size:15px;min-height:90px" placeholder="Par exemple : mesures DAX, modélisation, publication des rapports">' + esc(D.about) + '</textarea></div>' :
+    (ai ? '<div class="field"><label for="f-tone">Ton du cours</label><select id="f-tone" data-newtone>' + opts(TONES, S.tone) + '</select></div><div class="cols"><div class="field"><label for="f-level">Niveau de départ</label><select id="f-level">' + LEVELS.map(l => '<option' + (D.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div></div><div class="field"><label for="f-about">Ce que tu veux apprendre (facultatif)</label><textarea id="f-about" style="font-family:var(--font-body);font-size:15px;min-height:90px" placeholder="Par exemple : mesures DAX, modélisation, publication des rapports">' + esc(D.about) + '</textarea></div>' :
       '<div class="drop" id="drop"><b>Dépose un fichier ici</b><span class="muted small">Texte (.txt, .md), Word (.docx) ou PDF avec du texte sélectionnable</span><label class="btn" for="f-file">Choisir un fichier</label><input type="file" id="f-file" accept=".txt,.md,.markdown,.docx,.pdf,text/plain" hidden><span class="small" id="f-filemsg" role="status">' + esc(D.fileMsg) + '</span></div>' +
       '<div class="field"><label for="f-text">Ou colle le texte du cours</label><textarea id="f-text" placeholder="# Chapitre 1 …">' + esc(D.text) + '</textarea></div>') + '</section>' +
     '<section class="card stack" id="f-plan"></section>';
@@ -965,6 +972,52 @@ function render() {
   if (k === 'nouveau' && S.ready) updatePlan();
 }
 window.addEventListener('hashchange', () => { const hp = (location.hash || '').slice(1).split('-'); if (hp[0] === 'nouveau' && hp[1] && S.draft && getCursus(hp[1])) S.draft.kid = hp[1]; S.err = ''; S.review = null; S.confirmDel = null; if (S.Q && S.Q.id && !location.hash.includes(S.Q.id.split('_').slice(1).join('-'))) S.Q = null; render(); window.scrollTo(0, 0); });
+
+/* ---------- ordre, niveaux et tons ---------- */
+async function setOrder(kid, ids) {
+  const list = ids.map(getCourse).filter(Boolean);
+  list.forEach((c, i) => { c.pos = i; });
+  // Les cours pas encore commencés sont replanifiés dans le nouvel ordre.
+  const fresh = list.filter(c => !progressOf(c).done);
+  let start = fresh.map(c => c.start).sort()[0];
+  for (const c of fresh) { c.start = start; start = dayAfter(studyDates(c.start, c.N + 1, c.perWeek)[c.N]); }
+  render();
+  for (const c of list) await save('c_' + c.cid);
+}
+const idsIn = box => [...box.querySelectorAll('[data-cid]')].map(x => x.dataset.cid);
+document.addEventListener('click', e => {
+  const mv = e.target.closest('[data-mv]'), by = e.target.closest('[data-bylevel]');
+  if (mv) {
+    const row = mv.closest('[data-cid]'), box = row.parentNode, ids = idsIn(box), i = ids.indexOf(row.dataset.cid), j = i + Number(mv.dataset.mv);
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]]; setOrder(box.dataset.kid, ids);
+  } else if (by) {
+    const list = courses().filter(c => c.kid === by.dataset.bylevel).sort((a, b) => LEVELS.indexOf(levelOf(a)) - LEVELS.indexOf(levelOf(b)));
+    setOrder(by.dataset.bylevel, list.map(c => c.cid));
+  }
+});
+document.addEventListener('pointerdown', e => {
+  const grip = e.target.closest('[data-grip]'); if (!grip) return;
+  e.preventDefault();
+  const row = grip.closest('[data-cid]'), box = row.parentNode;
+  row.style.opacity = '.5';
+  const move = ev => {
+    const el = document.elementFromPoint(ev.clientX, ev.clientY), over = el && el.closest('[data-cid]');
+    if (!over || over === row || over.parentNode !== box) return;
+    const after = ev.clientY > over.getBoundingClientRect().top + over.offsetHeight / 2;
+    box.insertBefore(row, after ? over.nextSibling : over);
+  };
+  const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); setOrder(box.dataset.kid, idsIn(box)); };
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+});
+document.addEventListener('change', async e => {
+  const d = e.target.dataset, v = e.target.value;
+  if ('newtone' in d) { S.tone = v; return; }
+  const cid = d.lvl || d.tone || d.note; if (!cid) return;
+  const c = getCourse(cid);
+  if (d.lvl) c.level = v; else if (d.tone) c.tone = v; else c.toneNote = v.trim();
+  await save('c_' + cid);
+});
 
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => {
