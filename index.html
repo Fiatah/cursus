@@ -265,7 +265,7 @@ const posOf = c => c.pos ?? Date.parse(c.createdAt);
 const courses = () => Object.values(S.docs).filter(d => d._t === 'c').sort((a, b) => posOf(a) - posOf(b));
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé', 'Expert'];
 const TONES = ['Clair et équilibré', 'Très simple, pas à pas', 'Conversation chaleureuse', 'Coach motivant', 'Académique et rigoureux', 'Pratique, par les exemples', 'Raconté avec des histoires', 'Direct et concis'];
-const levelOf = c => c.level || (c.gen && c.gen.level) || 'Débutant';
+const levelOf = c => (c.gen && c.gen.level) || c.level || 'Débutant';
 const opts = (list, v) => list.map(x => '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>').join('');
 const getCourse = cid => S.docs['c_' + cid];
 const dayDoc = (cid, n) => S.docs['d_' + cid + '_' + n];
@@ -607,6 +607,7 @@ async function genPlan(kid) {
   const K = getCursus(kid), ctl = new AbortController();
   S.err = ''; setBusy('L’IA construit le plan de formation…', ctl);
   const existing = courses().filter(c => c.kid === kid).map(c => c.title);
+  const level = S.planLevel;
   const prompt = 'Tu es un conseiller de formation. Objectif de l\'apprenant : ' + (K.goal || K.title) + '. Cursus : « ' + K.title + ' ». Niveau de départ : ' + S.planLevel + '.\n' +
     'Cours déjà dans le cursus (ne les répète pas) : ' + (existing.length ? existing.join(' ; ') : 'aucun') + '.\n' +
     'Base-toi sur les programmes d’universités reconnues (ou, pour le développement personnel, sur des livres de référence). Propose entre 6 et 10 cours, dans l\'ordre pédagogique, qui couvrent ce qu\'il faut savoir pour atteindre cet objectif. Pour chaque cours : "title" (court), "why" (une phrase sur son utilité), "coef" (importance de 1 à 3 pour l\'objectif), "days" (nombre de jours d\'étude, entre 7 et 30, selon l\'ampleur). S\'il y a des sources web utiles (référentiels de compétences, programmes), liste-les dans "sources".\n' +
@@ -617,7 +618,7 @@ async function genPlan(kid) {
     const items = (Array.isArray(r.cours) ? r.cours : []).map(x => ({ title: String(x.title || '').trim(), why: String(x.why || ''), coef: clamp(Number(x.coef) || 1, 0.5, 5), days: clamp(round(Number(x.days) || 7), 3, 45), on: true })).filter(x => x.title).slice(0, 10);
     if (!items.length) throw { code: 'invalid_json' };
     const sources = (Array.isArray(r.sources) ? r.sources : []).filter(x => x && typeof x.url === 'string' && /^https:\/\//.test(x.url)).slice(0, 6).map(x => ({ title: String(x.title || x.url), url: x.url }));
-    S.plan = { kid, items, sources };
+    S.plan = { kid, items, sources, level };
   } catch (e) { showErr(e); }
   clearBusy(); render();
 }
@@ -627,7 +628,7 @@ async function createPlanCourses() {
   S.busy = { msg: 'Création des cours…' }; render();
   let start = nextStart(P.kid);
   for (const it of picked) {
-    const cid = await makeCourseShell({ kid: P.kid, coef: it.coef, title: it.title, start, perWeek: 5, N: it.days, level: S.planLevel, topic: it.title + ' — ' + it.why });
+    const cid = await makeCourseShell({ kid: P.kid, coef: it.coef, title: it.title, start, perWeek: 5, N: it.days, level: P.level || S.planLevel, topic: it.title + ' — ' + it.why });
     const c = getCourse(cid); start = dayAfter(studyDates(c.start, c.N + 1, c.perWeek)[c.N]);
   }
   S.plan = null; S.busy = null; render();
@@ -870,7 +871,7 @@ function vCursus(kid) {
   else if (done) h += '<div class="notice err"><span><b>Cursus non validé.</b> La note finale est sous ' + PASS + ' %. Reprends les cours les plus faibles.</span></div>';
   h += '<div class="mention"><div class="grow"><span class="label">' + (done ? 'Note finale du cursus' : 'Note provisoire du cursus') + '</span><div class="big num">' + pc(st.score) + '</div></div>' + (mn ? '<span class="chip ' + mn.k + '" style="font-size:15px;padding:4px 14px">' + (done ? 'Mention ' : 'Provisoire · ') + mn.t + '</span>' : '') + '</div>' +
     bar(st.total ? st.done / st.total * 100 : 0) + '<div class="small muted"><span class="num">' + st.finishedCount + '/' + st.rows.length + '</span> cours terminés · <span class="num">' + st.done + '/' + st.total + '</span> séances faites</div>';
-  if (st.rows.length) h += '<div class="row"><button class="btn small" data-bylevel="' + kid + '">Classer par niveau</button><span class="small muted">ou fais glisser ☰</span></div><div class="list" data-kid="' + kid + '">' + st.rows.map(r => '<div class="item" data-cid="' + r.c.cid + '" style="flex-wrap:wrap;gap:8px"><span data-grip style="cursor:grab;touch-action:none;user-select:none;padding:8px;font-size:20px">☰</span><span class="what" style="flex:1;min-width:170px"><a href="#c-' + r.c.cid + '"><b>' + esc(r.c.title) + '</b></a><span>Coefficient <span class="num">' + r.coef + '</span> · <span class="num">' + round(r.coef / st.totalCoef * 100) + ' %</span> de la note du cursus</span></span><select data-lvl="' + r.c.cid + '" aria-label="Niveau">' + opts(LEVELS, levelOf(r.c)) + '</select><button class="btn small" data-mv="-1" aria-label="Monter">▲</button><button class="btn small" data-mv="1" aria-label="Descendre">▼</button><span class="num" style="min-width:64px;text-align:right">' + pc(r.sc.final) + '</span></div>').join('') + '</div>' +
+  if (st.rows.length) h += '<div class="row"><button class="btn small" data-bylevel="' + kid + '">Classer par niveau</button><span class="small muted">ou fais glisser ☰ à droite</span></div><div class="list" data-kid="' + kid + '">' + st.rows.map(r => '<div class="item" data-cid="' + r.c.cid + '" style="flex-wrap:wrap;gap:8px"><span class="what" style="flex:1;min-width:170px"><a href="#c-' + r.c.cid + '"><b>' + esc(r.c.title) + '</b></a><small class="muted" style="display:block">' + esc(levelOf(r.c)) + '</small><span>Coefficient <span class="num">' + r.coef + '</span> · <span class="num">' + round(r.coef / st.totalCoef * 100) + ' %</span> de la note du cursus</span></span><span class="num" style="min-width:64px;text-align:right">' + pc(r.sc.final) + '</span><span data-grip aria-label="Déplacer" style="cursor:grab;touch-action:none;user-select:none;padding:8px;font-size:20px">☰</span></div>').join('') + '</div>' +
     '<p class="small muted">Note du cursus = somme de (note du cours × coefficient) ÷ somme des coefficients. Mentions : Passable dès 50 %, Assez bien 60, Bien 70, Très bien 80, Excellent 90.</p>';
   h += '</section>';
   h += '<section class="stack"><div class="row"><h2 class="grow">Cours du cursus</h2><a class="btn primary small" href="#nouveau-' + kid + '">Ajouter un cours</a></div>' +
@@ -986,12 +987,8 @@ async function setOrder(kid, ids) {
 }
 const idsIn = box => [...box.querySelectorAll('[data-cid]')].map(x => x.dataset.cid);
 document.addEventListener('click', e => {
-  const mv = e.target.closest('[data-mv]'), by = e.target.closest('[data-bylevel]');
-  if (mv) {
-    const row = mv.closest('[data-cid]'), box = row.parentNode, ids = idsIn(box), i = ids.indexOf(row.dataset.cid), j = i + Number(mv.dataset.mv);
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]]; setOrder(box.dataset.kid, ids);
-  } else if (by) {
+  const by = e.target.closest('[data-bylevel]');
+  if (by) {
     const list = courses().filter(c => c.kid === by.dataset.bylevel).sort((a, b) => LEVELS.indexOf(levelOf(a)) - LEVELS.indexOf(levelOf(b)));
     setOrder(by.dataset.bylevel, list.map(c => c.cid));
   }
@@ -1013,9 +1010,9 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('change', async e => {
   const d = e.target.dataset, v = e.target.value;
   if ('newtone' in d) { S.tone = v; return; }
-  const cid = d.lvl || d.tone || d.note; if (!cid) return;
+  const cid = d.tone || d.note; if (!cid) return;
   const c = getCourse(cid);
-  if (d.lvl) c.level = v; else if (d.tone) c.tone = v; else c.toneNote = v.trim();
+  if (d.tone) c.tone = v; else c.toneNote = v.trim();
   await save('c_' + cid);
 });
 
