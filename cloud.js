@@ -134,10 +134,18 @@ const wait = (s, signal) => new Promise((ok, ko) => {
 
 function request(ai, key, prompt, o) {
   const json = { 'content-type': 'application/json' };
+  if (ai === 'openai' && o.webSearch) return {
+    url: 'https://api.openai.com/v1/responses',
+    headers: { ...json, authorization: 'Bearer ' + key },
+    body: { model: 'gpt-6.1-terra', input: prompt, tools: [{ type: 'web_search' }], max_output_tokens: 16000 },
+    read: d => (d.output || []).flatMap(x => x.content || []).map(x => x.text || '').join(''),
+    sources: d => (d.output || []).flatMap(x => x.content || []).flatMap(x => x.annotations || []).map(a => ({ url: a.url, title: a.title }))
+  };
   if (ai === 'gemini') return {
     url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
     headers: { ...json, 'x-goog-api-key': key },
-    body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 16000 } },
+    body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 16000 }, ...(o.webSearch ? { tools: [{ google_search: {} }] } : {}) },
+    sources: d => ((((d.candidates || [])[0] || {}).groundingMetadata || {}).groundingChunks || []).map(c => ({ url: c.web && c.web.uri, title: c.web && c.web.title })),
     read: d => ((((d.candidates || [])[0] || {}).content || {}).parts || []).filter(x => !x.thought).map(x => x.text || '').join('')
   };
   if (ai === 'openai') return {
@@ -151,7 +159,8 @@ function request(ai, key, prompt, o) {
   return {
     url: 'https://api.anthropic.com/v1/messages', body,
     headers: { ...json, 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    read: d => d.content.filter(b => b.type === 'text').map(b => b.text).join('')
+    read: d => d.content.filter(b => b.type === 'text').map(b => b.text).join(''),
+    sources: d => d.content.filter(b => b.type === 'web_search_tool_result' && Array.isArray(b.content)).flatMap(b => b.content).map(x => ({ url: x.url, title: x.title }))
   };
 }
 
@@ -168,7 +177,13 @@ async function sample(prompt, o = {}) {
       if (e.name === 'AbortError') throw fail('cancelled');
       throw fail('network', 'Connexion à l’IA impossible. Vérifie ta connexion puis relance.');
     }
-    if (res.ok) return { text: r.read(out) };
+    if (res.ok) {
+      const seen = new Set();
+      const sources = (r.sources ? r.sources(out) : []).filter(x => x.url && /^https:/.test(x.url) && !seen.has(x.url) && seen.add(x.url)).slice(0, 6);
+      return { text: r.read(out), sources };
+    }
+    // Recherche web refusée (offre ou quota) : on continue sans, et aucune source ne sera affichée.
+    if (o.webSearch && [400, 403, 404, 429].includes(res.status)) return sample(prompt, { ...o, webSearch: false });
     const busy = res.status === 429 || res.status >= 500;
     if (busy && attempt < 3) { await wait(Math.min(Number(res.headers.get('retry-after')) || 15 * (attempt + 1), 90), o.signal); continue; }
     if (busy) throw fail('rate_limited');
@@ -183,7 +198,7 @@ sample.json = async (prompt, o) => {
   const end = text.lastIndexOf(text[start] === '[' ? ']' : '}');
   try { return JSON.parse(text.slice(start, end + 1)); } catch (e) { throw fail('invalid_json'); }
 };
-sample.limits = async () => ({ webSearch: (await current()).ai === 'claude' });
+sample.limits = async () => ({ webSearch: true });
 
 const api = {
   user: { id: async () => (await session).user.id },

@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1f3a5f"></head><body>
 <title>Cursus</title>
 <meta name="claude:search" content="Site d'auto-formation en français. On dépose un manuel ou un cours (texte, Word, PDF), il le découpe en jours d'étude, programme des interrogations quotidiennes et hebdomadaires, un examen final, calcule des pourcentages et produit un rapport par cours et un bilan global pour un objectif comme devenir data analyst. Carnet de révision, planificateur d'études, quiz.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -603,7 +603,7 @@ async function genPlan(kid) {
   const existing = courses().filter(c => c.kid === kid).map(c => c.title);
   const prompt = 'Tu es un conseiller de formation. Objectif de l\'apprenant : ' + (K.goal || K.title) + '. Cursus : « ' + K.title + ' ». Niveau de départ : ' + S.planLevel + '.\n' +
     'Cours déjà dans le cursus (ne les répète pas) : ' + (existing.length ? existing.join(' ; ') : 'aucun') + '.\n' +
-    'Propose entre 4 et 8 cours, dans l\'ordre pédagogique, qui couvrent ce qu\'il faut savoir pour atteindre cet objectif. Pour chaque cours : "title" (court), "why" (une phrase sur son utilité), "coef" (importance de 1 à 3 pour l\'objectif), "days" (nombre de jours d\'étude, entre 3 et 15, selon l\'ampleur). S\'il y a des sources web utiles (référentiels de compétences, programmes), liste-les dans "sources".\n' +
+    'Base-toi sur les programmes d’universités reconnues (ou, pour le développement personnel, sur des livres de référence). Propose entre 6 et 10 cours, dans l\'ordre pédagogique, qui couvrent ce qu\'il faut savoir pour atteindre cet objectif. Pour chaque cours : "title" (court), "why" (une phrase sur son utilité), "coef" (importance de 1 à 3 pour l\'objectif), "days" (nombre de jours d\'étude, entre 7 et 30, selon l\'ampleur). S\'il y a des sources web utiles (référentiels de compétences, programmes), liste-les dans "sources".\n' +
     'Réponds uniquement par un objet JSON : {"cours":[{"title":"...","why":"...","coef":2,"days":7}],"sources":[{"title":"...","url":"https://..."}]}';
   try {
     const lim = await S.sample.limits().catch(() => null);
@@ -632,8 +632,17 @@ async function writeManualCore(cid, ctl) {
   c.gen = c.gen || { level: 'Débutant', topic: c.title, outline: null };
   const K = getCursus(c.kid), goal = K ? (K.goal || K.title) : '';
   if (!c.gen.outline) {
+    if (!c.gen.ref) {
+      setBusy('Recherche d’un programme de référence pour « ' + c.title + ' »…', ctl);
+      const f = await S.sample('Tu prépares un cours de niveau universitaire sur : « ' + c.gen.topic + ' » (objectif de l’apprenant : ' + goal + '). ' +
+        'Sujet académique ou professionnel : cherche sur le web les programmes d’universités ou d’écoles reconnues dans ce domaine. Développement personnel (ex. maîtrise de soi) : appuie-toi sur des livres de référence et des travaux de recherche. ' +
+        'Résume en français, avec tes propres mots : les références retenues, les thèmes, notions, théories, méthodes et compétences attendues, dans l’ordre d’apprentissage. N’invente aucune référence et ne recopie pas de texte protégé. Si tu n’as pas pu consulter une source, dis-le.', { signal: ctl.signal, webSearch: true });
+      c.gen.ref = String(f.text || '').slice(0, 8000); c.gen.sources = f.sources || [];
+      await save('c_' + cid);
+    }
     setBusy('Plan du manuel « ' + c.title + ' »…', ctl);
     const r = await askJson('Tu es un concepteur de formations. Conçois le plan d\'un manuel pour le cours « ' + c.title + ' » (sujet : ' + c.gen.topic + '). Cursus : « ' + (K ? K.title : '') + ' », objectif de l\'apprenant : ' + goal + '. Niveau de départ : ' + c.gen.level + '.\n' +
+      'Programme de référence à suivre :\n' + c.gen.ref + '\n' +
       'Le manuel est étudié en ' + c.N + ' jours, une leçon par jour. Règles : exactement ' + c.N + ' chapitres, progressifs (bases, outils, pratique), le dernier jour consolide avec un mini-cas pratique ; chaque chapitre a un titre court et 4 à 6 points précis à couvrir.\n' +
       'Réponds uniquement par un objet JSON : {"chapters":[{"title":"...","points":["..."]}]}', ctl);
     let ch = Array.isArray(r.chapters) ? r.chapters.filter(x => x && x.title) : [];
@@ -649,11 +658,12 @@ async function writeManualCore(cid, ctl) {
     const d = dayDoc(cid, n); if (!d || d.text) continue;
     setBusy('« ' + c.title + ' » : rédaction du jour ' + n + ' sur ' + c.N + '…', ctl);
     const o = c.gen.outline[n - 1];
-    const res = await S.sample('Tu es un professeur expérimenté. Rédige la leçon du jour ' + n + ' sur ' + c.N + ' du cours « ' + c.title + ' » (niveau ' + c.gen.level + ', objectif de l\'apprenant : ' + goal + ').\n\nPlan complet du cours :\n' + plan + '\n\nCette leçon : « ' + o.title + ' ». Points à couvrir : ' + (o.points.join(' ; ') || 'selon le plan') + '.\n\n' +
-      'Format : Markdown en français. Commence par le titre « # ' + o.title + ' ». Entre 700 et 900 mots. Explique clairement, donne les définitions utiles, un exemple concret pas à pas (avec formules ou code si pertinent), les erreurs fréquentes, puis termine par « ## À retenir » avec 4 à 6 puces. Ne répète pas le contenu des autres jours, n\'écris ni introduction générale ni conclusion du cours, et ne parle pas de toi. Réponds uniquement avec la leçon.', { signal: ctl.signal });
+    const res = await S.sample('Tu es un professeur expérimenté. Rédige la leçon du jour ' + n + ' sur ' + c.N + ' du cours « ' + c.title + ' » (niveau ' + c.gen.level + ', objectif de l\'apprenant : ' + goal + ').\n\nProgramme de référence :\n' + (c.gen.ref || '') + '\n\nPlan complet du cours :\n' + plan + '\n\nCette leçon : « ' + o.title + ' ». Points à couvrir : ' + (o.points.join(' ; ') || 'selon le plan') + '.\n\n' +
+      'Format : Markdown en français. Commence par le titre « # ' + o.title + ' ». Entre 1800 et 2500 mots, au niveau d’un étudiant à l’université. Présente les théories et leurs limites, les méthodes, une étude de cas, puis des exercices avec leurs corrigés. Explique clairement, donne les définitions utiles, un exemple concret pas à pas (avec formules ou code si pertinent), les erreurs fréquentes, puis termine par « ## À retenir » avec 4 à 6 puces. Ne répète pas le contenu des autres jours, n\'écris ni introduction générale ni conclusion du cours, et ne parle pas de toi. Réponds uniquement avec la leçon.', { signal: ctl.signal });
     const text = String(res.text || '').trim();
     if (text.length < 300) throw { code: 'empty_completion' };
-    d.text = text; d.title = o.title; await save('d_' + cid + '_' + n);
+    const src = (c.gen.sources || []).map(x => '- ' + String(x.title || x.url).replace(/[\[\]]/g, '') + ' : ' + x.url).join('\n');
+    d.text = n > 1 ? text : text + '\n\n## Sources consultées\n' + (src || 'Aucune source web vérifiée : ce cours repose sur les connaissances de l’IA.'); d.title = o.title; await save('d_' + cid + '_' + n);
   }
 }
 async function writeManuals(cids) {
@@ -896,7 +906,7 @@ function updatePlan() {
     D.N = clamp(D.N || 7, 3, 45);
     const dates = studyDates(D.start || todayStr(), D.N + 1, D.perWeek);
     box.innerHTML = noClaudeNote() + '<div class="cols"><div class="field"><label for="f-days">Nombre de jours</label><input type="number" id="f-days" min="3" max="45" value="' + D.N + '"></div><div class="field"><label for="f-perweek">Jours d\'étude par semaine</label><select id="f-perweek"><option value="5"' + (D.perWeek === 5 ? ' selected' : '') + '>5 (lundi à vendredi)</option><option value="6"' + (D.perWeek === 6 ? ' selected' : '') + '>6 (lundi à samedi)</option><option value="7"' + (D.perWeek === 7 ? ' selected' : '') + '>7 (tous les jours)</option></select></div><div class="field"><label for="f-start">Début</label><input type="date" id="f-start" value="' + esc(D.start) + '"></div></div>' +
-      '<p class="small muted">Du ' + esc(fmtDate(dates[0])) + ' au ' + esc(fmtDate(dates[D.N - 1])) + ', puis ' + Math.ceil(D.N / D.perWeek) + ' interro(s) de semaine et l\'examen le ' + esc(fmtDate(dates[D.N])) + '. L’IA rédige une leçon de 700 à 900 mots par jour, ce qui prend environ une minute par leçon.</p>' +
+      '<p class="small muted">Du ' + esc(fmtDate(dates[0])) + ' au ' + esc(fmtDate(dates[D.N - 1])) + ', puis ' + Math.ceil(D.N / D.perWeek) + ' interro(s) de semaine et l\'examen le ' + esc(fmtDate(dates[D.N])) + '. L’IA rédige une leçon approfondie par jour, ce qui prend quelques minutes par leçon.</p>' +
       '<div class="row"><button class="btn primary" data-act="createAI"' + (D.title.trim() && S.sample !== null ? '' : ' disabled') + '>Créer et rédiger le manuel</button>' + (D.title.trim() ? '' : '<span class="small muted">Indique le sujet du cours pour continuer.</span>') + '</div>';
     return;
   }
@@ -1058,4 +1068,5 @@ document.addEventListener('drop', e => { const d = e.target.closest('#drop'); if
 })();
 </script>
 
+<script src="install.js"></script>
 </body></html>
