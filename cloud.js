@@ -35,11 +35,17 @@ async function login() {
       if (error) p.querySelector('#msg').textContent = error.message; else done();
     };
   });
+  const choice = !user && window.cursusLanding ? await window.cursusLanding() : '';
   if (!user) user = await new Promise(done => {
-    const p = panel('<h1>Cursus</h1><p>Connecte-toi pour retrouver tes cours.</p><input type="email" id="em" placeholder="Adresse e-mail" autocomplete="email"><input type="password" id="pw" placeholder="Mot de passe (6 caractères minimum)" autocomplete="current-password"><button id="in">Se connecter</button><button id="up">Créer un compte</button><button id="lost">Mot de passe oublié</button><p id="msg" role="alert"></p>');
+    const p = panel('<h1>Cursus</h1><p>Connecte-toi pour retrouver tes cours.</p><button id="google">Continuer avec Google</button><input type="email" id="em" placeholder="Adresse e-mail" autocomplete="email"><input type="password" id="pw" placeholder="Mot de passe (6 caractères minimum)" autocomplete="current-password"><button id="in">Se connecter</button><button id="up">Créer un compte</button><button id="lost">Mot de passe oublié</button><p id="msg" role="alert"></p>');
     const msg = t => p.querySelector('#msg').textContent = t;
     const creds = () => ({ email: p.querySelector('#em').value.trim(), password: p.querySelector('#pw').value });
     const back = location.origin + location.pathname;
+    p.querySelector('#google').onclick = async () => {
+      const r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } });
+      if (r.error) msg('Connexion Google impossible : ' + r.error.message);
+    };
+    if (choice === 'google') setTimeout(() => p.querySelector('#google').click());
     p.querySelector('#in').onclick = async () => {
       const r = await sb.auth.signInWithPassword(creds());
       if (r.error) msg('Connexion impossible : ' + r.error.message); else done(r.data.user);
@@ -56,7 +62,7 @@ async function login() {
     };
   });
   const el = document.getElementById('auth'); if (el) el.remove();
-  if (recovery) history.replaceState(null, '', location.pathname);
+  if (recovery || location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   addButtons(sb, user);
   return { sb, user };
 }
