@@ -21,3 +21,6 @@ a.card,.item,.tile{transition:box-shadow .2s,translate .2s}a.card:hover,.tile:ho
 #auth .spin{display:inline-block;width:14px;height:14px;vertical-align:middle}
 .pop{border:1px solid var(--line);border-radius:10px;max-width:380px;padding:22px;background:var(--surface);color:var(--ink)}
 .pop input{width:100%;margin:10px 0}.pop .btn{margin:10px 8px 0 0}
+.tools{position:sticky;top:8px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.tools select{font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.lesson mark{background:#ffe58a;color:#1b1b1b;cursor:pointer}

@@ -782,7 +782,7 @@ function vDay(cid, n) {
   if (S.review === id && d.attempt) return vResult(d, 'Interro du jour ' + n, ['#j-' + cid + '-' + n, 'Revenir à la leçon'], 'day', id);
   const mins = Math.max(1, round(words(d.text) / 200));
   let h = head('Jour ' + n + ' · ' + d.title, esc(c.title) + ' · ' + esc(fmtDate(date)) + ' · lecture ' + mins + ' min', ['#c-' + cid, c.title]);
-  h += noClaudeNote() + (d.text ? '<article class="card lesson">' + md(d.text) + '</article>' : '<div class="card stack"><p>Cette leçon n\'est pas encore rédigée.</p><div class="row"><button class="btn primary" data-act="writeManual" data-id="' + cid + '"' + (S.sample === null ? ' disabled' : '') + '>Rédiger le manuel avec l\'IA</button></div></div>');
+  h += noClaudeNote() + (d.text ? '<article class="card lesson" data-cid="' + cid + '" data-n="' + n + '">' + md(d.text) + '</article>' : '<div class="card stack"><p>Cette leçon n\'est pas encore rédigée.</p><div class="row"><button class="btn primary" data-act="writeManual" data-id="' + cid + '"' + (S.sample === null ? ' disabled' : '') + '>Rédiger le manuel avec l\'IA</button></div></div>');
   h += '<section class="card row"><div class="grow">' + (d.attempt ? '<b>Interro du jour : <span class="num">' + pc(d.attempt.score) + '</span></b><div class="small muted">' + d.attempt.correct + ' bonnes réponses sur ' + d.attempt.total + '</div>' : '<b>Leçon terminée ?</b><div class="small muted">L\'interro du jour compte pour ' + c.weights.d + ' % de la note.</div>') + '</div>' +
     (d.attempt ? '<button class="btn" data-act="review" data-id="' + id + '">Revoir les corrections</button><button class="btn" data-act="startQuiz" data-kind="day" data-id="' + id + '" data-practice="1">S\'entraîner</button>' : '<button class="btn primary" data-act="startQuiz" data-kind="day" data-id="' + id + '"' + (d.text ? '' : ' disabled') + '>Passer l\'interro du jour</button>') + '</section>';
   return h;
@@ -971,6 +971,7 @@ function render() {
   else if (k === 'profil') h += vProfile();
   else h += vToday();
   app.innerHTML = (S.ready && (k === 'aujourdhui' || k === 'cursus') ? guide() : '') + h;
+  studyTools();
   $('#foot').textContent = S.ready ? (store.mode === 'db' ? 'Tes cours et tes résultats sont enregistrés dans ton espace privé et disponibles sur tous tes appareils.' : '') : '';
   if (k === 'nouveau' && S.ready) updatePlan();
 }
@@ -1121,6 +1122,117 @@ function vProfile() {
     '<section class="card stack"><h2>Mon parcours</h2>' + (list.length ? list.map(x => '<div><a href="#k-' + x.K.kid + '"><b>' + esc(x.K.title) + '</b></a>' + bar(x.st.total ? x.st.done / x.st.total * 100 : 0) + '</div>').join('') : '<p class="muted">Crée ton premier cursus pour commencer.</p>') + '</section>';
 }
 if (window.cursusSession) window.cursusSession.then(x => { S.email = x.user.email; });
+
+/* ---------- outils de lecture : écoute, surlignage, définition ---------- */
+let picked = null, chosen = -1, voice = { key: '', list: [], i: 0, on: false, rate: 1 };
+const lessonEl = () => document.querySelector('article.lesson');
+const dayKey = a => 'd_' + a.dataset.cid + '_' + a.dataset.n;
+function paint(a) {
+  const d = S.docs[dayKey(a)]; if (!d || !d.marks) return;
+  d.marks.forEach((m, i) => {
+    if (a.textContent.slice(m.s, m.e) !== m.t) return;
+    const walk = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), hits = [];
+    let pos = 0, node;
+    while ((node = walk.nextNode())) {
+      const from = Math.max(m.s - pos, 0), to = Math.min(m.e - pos, node.length);
+      if (from < to && node.data.slice(from, to).trim()) hits.push([node, from, to]);
+      pos += node.length;
+    }
+    for (const [n, from, to] of hits) {
+      const r = document.createRange(); r.setStart(n, from); r.setEnd(n, to);
+      const mark = document.createElement('mark'); mark.dataset.mark = i; r.surroundContents(mark);
+    }
+  });
+}
+function studyTools() {
+  const a = lessonEl();
+  if (voice.on && (!a || voice.key !== dayKey(a))) stopVoice();
+  document.querySelectorAll('.tools').forEach(x => x.remove());
+  picked = null; chosen = -1;
+  if (!a) return;
+  paint(a);
+  const bar = document.createElement('div'); bar.className = 'tools';
+  bar.innerHTML = ('speechSynthesis' in window ? '<button class="btn" data-tool="play">Écouter</button><button class="btn" data-tool="stop">Arrêter</button><select data-rate aria-label="Vitesse de lecture"><option value="0.8">Lent</option><option value="1" selected>Normal</option><option value="1.25">Rapide</option></select>' : '') +
+    '<button class="btn" data-tool="mark">Surligner</button><button class="btn" data-tool="define">Définition</button><button class="btn" data-tool="unmark" hidden>Retirer le surlignage</button><span class="small" role="status"></span>';
+  a.before(bar);
+  if (voice.on) bar.querySelector('[data-tool="play"]').textContent = 'Pause';
+}
+const say = t => { const s = document.querySelector('.tools [role="status"]'); if (s) s.textContent = t; };
+function stopVoice(keep) {
+  voice.on = false; if (!keep) voice.i = 0;
+  speechSynthesis.cancel();
+  const b = document.querySelector('[data-tool="play"]'); if (b) b.textContent = keep ? 'Reprendre' : 'Écouter';
+}
+function speak() {
+  if (!voice.on) return;
+  if (voice.i >= voice.list.length) return stopVoice();
+  const u = new SpeechSynthesisUtterance(voice.list[voice.i]); u.lang = 'fr-FR'; u.rate = voice.rate;
+  const fr = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('fr')); if (fr) u.voice = fr;
+  const mine = voice.list;
+  u.onend = () => { if (voice.on && voice.list === mine) { voice.i++; speak(); } };
+  u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') { stopVoice(); say('La lecture audio n’a pas pu démarrer sur cet appareil.'); } };
+  voice.u = u;
+  speechSynthesis.speak(u);
+}
+/* Phrases courtes : certains navigateurs coupent les longues lectures. */
+function chunks(a) {
+  const blocks = [...a.querySelectorAll('h1,h2,h3,h4,p,li,pre,tr')].filter(el => !el.parentElement.closest('li,tr'));
+  return blocks.flatMap(el => (el.textContent.match(/[^.!?]+[.!?]*\s*/g) || []).flatMap(s => s.match(/.{1,180}(\s|$)|.{1,180}/g) || [])).filter(s => s.trim());
+}
+document.addEventListener('selectionchange', () => {
+  const a = lessonEl(), sel = getSelection();
+  if (!a || !sel.rangeCount || sel.isCollapsed) return;
+  const r = sel.getRangeAt(0);
+  if (!a.contains(r.startContainer) || !a.contains(r.endContainer)) return;
+  const before = document.createRange(); before.selectNodeContents(a); before.setEnd(r.startContainer, r.startOffset);
+  const t = r.toString(), s = before.toString().length;
+  if (!t.trim()) return;
+  const block = r.startContainer.parentElement.closest('p,li,td,h2,h3') || a;
+  picked = { s, e: s + t.length, t, context: block.textContent.slice(0, 900) };
+});
+async function define(a) {
+  const term = picked.t.trim(), c = getCourse(a.dataset.cid);
+  if (term.length > 200) return say('Sélectionne un mot ou une courte expression.');
+  const d = document.createElement('dialog'), ctl = new AbortController(); d.className = 'pop';
+  d.innerHTML = '<h2></h2><p style="white-space:pre-wrap"><span class="spin"></span> Recherche de la définition…</p><p class="small muted">Définition rédigée par l’IA : elle peut se tromper.</p><button class="btn primary">Fermer</button>';
+  d.querySelector('h2').textContent = term;
+  d.querySelector('button').onclick = () => d.close();
+  d.onclose = () => { ctl.abort(); d.remove(); };
+  document.body.appendChild(d); d.showModal();
+  const out = d.querySelector('p');
+  try {
+    if (!S.sample) throw new Error('L’IA n’est pas disponible.');
+    const r = await S.sample('Définis en français « ' + term + ' » dans le sens qu’il a dans le cours « ' + c.title + ' ». Passage où il apparaît : « ' + picked.context + ' ». Réponds en texte simple, sans Markdown, en 80 mots au maximum : une définition claire puis un exemple concret. Si le sens est incertain, dis-le.', { signal: ctl.signal });
+    out.textContent = String(r.text || '').trim();
+  } catch (e) { out.textContent = e.message && e.message !== e.code ? e.message : 'La définition n’a pas pu être obtenue. Réessaie dans un instant.'; }
+}
+document.addEventListener('click', async e => {
+  const a = lessonEl(); if (!a) return;
+  const mark = e.target.closest('mark[data-mark]'), undo = document.querySelector('[data-tool="unmark"]');
+  if (mark && undo) { chosen = Number(mark.dataset.mark); undo.hidden = false; return; }
+  const b = e.target.closest('[data-tool]'); if (!b) return;
+  const tool = b.dataset.tool, d = S.docs[dayKey(a)];
+  if (tool === 'play') {
+    if (voice.on) return stopVoice(true);
+    if (voice.key !== dayKey(a)) voice = { ...voice, key: dayKey(a), i: 0 };
+    voice.list = chunks(a); voice.on = true; b.textContent = 'Pause'; speechSynthesis.cancel(); speak();
+  } else if (tool === 'stop') stopVoice();
+  else if (tool === 'unmark') { d.marks.splice(chosen, 1); render(); await save(dayKey(a)); }
+  else if (!picked) say('Sélectionne d’abord un mot ou un passage dans la leçon.');
+  else if (tool === 'define') define(a);
+  else {
+    d.marks = (d.marks || []).filter(m => m.e <= picked.s || m.s >= picked.e);
+    d.marks.push({ s: picked.s, e: picked.e, t: picked.t });
+    getSelection().removeAllRanges(); render(); await save(dayKey(a));
+  }
+});
+document.addEventListener('change', e => {
+  if (!e.target.matches('[data-rate]')) return;
+  voice.rate = Number(e.target.value);
+  if (voice.on) { voice.list = voice.list.slice(); speechSynthesis.cancel(); speak(); }
+});
+addEventListener('hashchange', () => { if (voice.on) stopVoice(); });
+addEventListener('pagehide', () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); });
 
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => {
