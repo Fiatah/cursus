@@ -17,6 +17,14 @@ function panel(html) {
   p.querySelectorAll('button').forEach(b => b.style.cssText = 'font:inherit;padding:10px;cursor:pointer');
   return p;
 }
+/* Bloque le bouton et annonce l'attente pendant une action de compte. */
+function busy(btn, fn) {
+  return async () => {
+    const box = btn.parentNode, all = box.querySelectorAll('button'), label = btn.textContent;
+    all.forEach(b => b.disabled = true); btn.innerHTML = '<span class="spin"></span> Patiente…';
+    try { await fn(); } finally { all.forEach(b => b.disabled = false); btn.textContent = label; }
+  };
+}
 const ready = () => new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r) : r());
 
 async function login() {
@@ -41,25 +49,25 @@ async function login() {
     const msg = t => p.querySelector('#msg').textContent = t;
     const creds = () => ({ email: p.querySelector('#em').value.trim(), password: p.querySelector('#pw').value });
     const back = location.origin + location.pathname;
-    p.querySelector('#google').onclick = async () => {
+    p.querySelector('#google').onclick = busy(p.querySelector('#google'), async () => {
       const r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } });
       if (r.error) msg('Connexion Google impossible : ' + r.error.message);
-    };
+    });
     if (choice === 'google') setTimeout(() => p.querySelector('#google').click());
-    p.querySelector('#in').onclick = async () => {
+    p.querySelector('#in').onclick = busy(p.querySelector('#in'), async () => {
       const r = await sb.auth.signInWithPassword(creds());
       if (r.error) msg('Connexion impossible : ' + r.error.message); else done(r.data.user);
-    };
-    p.querySelector('#up').onclick = async () => {
+    });
+    p.querySelector('#up').onclick = busy(p.querySelector('#up'), async () => {
       const r = await sb.auth.signUp({ ...creds(), options: { emailRedirectTo: back } });
       if (r.error) msg('Création impossible : ' + r.error.message);
       else if (r.data.session) done(r.data.user);
       else msg('Vérifie ta boîte mail pour confirmer ton compte.');
-    };
-    p.querySelector('#lost').onclick = async () => {
+    });
+    p.querySelector('#lost').onclick = busy(p.querySelector('#lost'), async () => {
       const r = await sb.auth.resetPasswordForEmail(creds().email, { redirectTo: back });
       msg(r.error ? r.error.message : 'Si ce compte existe, un e-mail vient de partir.');
-    };
+    });
   });
   const el = document.getElementById('auth'); if (el) el.remove();
   if (recovery || location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
@@ -109,10 +117,13 @@ async function settings() {
 }
 
 function addButtons(sb, user) {
-  const head = document.querySelector('header.top');
-  const add = (label, fn) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.onclick = fn; head.appendChild(b); };
-  add('Mon IA', settings);
-  add('Se déconnecter', async () => { await sb.auth.signOut(); location.hash = ''; location.reload(); });
+  const menu = document.createElement('details'); menu.className = 'menu';
+  menu.innerHTML = '<summary aria-label="Menu"><svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></svg></summary><div><a href="#profil"><svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg> Mon profil</a><button><svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></svg> Mon IA</button><button><svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg> Se déconnecter</button></div>';
+  const [ai, out] = menu.querySelectorAll('button');
+  ai.onclick = settings;
+  out.onclick = async () => { out.disabled = true; out.textContent = 'Déconnexion…'; await sb.auth.signOut(); location.hash = ''; location.reload(); };
+  document.addEventListener('click', e => { if (!menu.contains(e.target) || e.target.closest('a,button')) menu.open = false; }, true);
+  document.querySelector('header.top').appendChild(menu);
 }
 
 function collection() {

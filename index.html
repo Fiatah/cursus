@@ -623,7 +623,7 @@ async function genPlan(kid) {
   clearBusy(); render();
 }
 async function createPlanCourses() {
-  const P = S.plan; if (!P) return;
+  const P = S.plan; if (!P || S.busy) return;
   const picked = P.items.filter(i => i.on); if (!picked.length) { S.err = 'Coche au moins un cours.'; render(); return; }
   S.busy = { msg: 'Création des cours…' }; render();
   let start = nextStart(P.kid);
@@ -866,13 +866,13 @@ function vCursus(kid) {
   const K = getCursus(kid); if (!K) return vMissing();
   const st = cursusStats(K), mn = mention(st.score), done = st.finishedAll, ok = done && st.score >= PASS;
   let h = head(K.title, K.goal ? esc(K.goal) : '', ['#cursus', 'Mes cursus']);
-  if (st.rows.length) h += '<div class="row"><button class="btn primary" data-share="' + kid + '">🔗 Partager ce cursus</button>' + (K.shareId ? '<button class="btn small" data-unshare="' + kid + '">Arrêter le partage</button>' : '') + '</div>';
+  if (st.rows.length) h += '<div class="row"><button class="btn primary" data-share="' + kid + '"><svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /><line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></svg> Partager ce cursus</button>' + (K.shareId ? '<button class="btn small" data-unshare="' + kid + '">Arrêter le partage</button>' : '') + '</div>';
   h += '<section class="card stack">';
   if (ok) h += '<div class="notice" style="border-left-color:var(--good)"><span><b>Cursus validé.</b> Tu as terminé les ' + st.rows.length + ' cours avec la mention « ' + mn.t + ' ».</span></div>';
   else if (done) h += '<div class="notice err"><span><b>Cursus non validé.</b> La note finale est sous ' + PASS + ' %. Reprends les cours les plus faibles.</span></div>';
   h += '<div class="mention"><div class="grow"><span class="label">' + (done ? 'Note finale du cursus' : 'Note provisoire du cursus') + '</span><div class="big num">' + pc(st.score) + '</div></div>' + (mn ? '<span class="chip ' + mn.k + '" style="font-size:15px;padding:4px 14px">' + (done ? 'Mention ' : 'Provisoire · ') + mn.t + '</span>' : '') + '</div>' +
     bar(st.total ? st.done / st.total * 100 : 0) + '<div class="small muted"><span class="num">' + st.finishedCount + '/' + st.rows.length + '</span> cours terminés · <span class="num">' + st.done + '/' + st.total + '</span> séances faites</div>';
-  if (st.rows.length) h += '<div class="row"><button class="btn small" data-bylevel="' + kid + '">Classer par niveau</button><span class="small muted">ou fais glisser ☰ à droite</span></div><div class="list" data-kid="' + kid + '">' + st.rows.map(r => '<div class="item" data-cid="' + r.c.cid + '" style="flex-wrap:wrap;gap:8px"><span class="what" style="flex:1;min-width:170px"><a href="#c-' + r.c.cid + '"><b>' + esc(r.c.title) + '</b></a><small class="muted" style="display:block">' + esc(levelOf(r.c)) + '</small><span>Coefficient <span class="num">' + r.coef + '</span> · <span class="num">' + round(r.coef / st.totalCoef * 100) + ' %</span> de la note du cursus</span></span><span class="num" style="min-width:64px;text-align:right">' + pc(r.sc.final) + '</span><span data-grip aria-label="Déplacer" style="cursor:grab;touch-action:none;user-select:none;padding:8px;font-size:20px">☰</span></div>').join('') + '</div>' +
+  if (st.rows.length) h += '<div class="row"><button class="btn small" data-bylevel="' + kid + '">Classer par niveau</button><span class="small muted">ou fais glisser ☰ à droite</span></div><div class="list" data-kid="' + kid + '">' + st.rows.map(r => '<div class="item" data-cid="' + r.c.cid + '" style="flex-wrap:wrap;gap:8px"><span class="what" style="flex:1;min-width:170px"><a href="#c-' + r.c.cid + '"><b>' + esc(r.c.title) + '</b></a><small class="muted" style="display:block">' + esc(levelOf(r.c)) + '</small><span>Coefficient <span class="num">' + r.coef + '</span> · <span class="num">' + round(r.coef / st.totalCoef * 100) + ' %</span> de la note du cursus</span></span><span class="num" style="min-width:64px;text-align:right">' + pc(r.sc.final) + '</span><button class="btn small" data-act="confirmDel" data-id="' + r.c.cid + '" aria-label="Supprimer ce cours"><svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></button>' + (S.confirmDel === r.c.cid ? '<div class="row" style="width:100%;order:9"><span class="small">Supprimer ce cours et ses résultats ?</span><button class="btn danger small" data-act="delCourse" data-id="' + r.c.cid + '" data-kid="' + kid + '">Oui, supprimer</button><button class="btn small" data-act="cancelDel">Annuler</button></div>' : '') + '<span data-grip aria-label="Déplacer" style="cursor:grab;touch-action:none;user-select:none;padding:8px;font-size:20px">☰</span></div>').join('') + '</div>' +
     '<p class="small muted">Note du cursus = somme de (note du cours × coefficient) ÷ somme des coefficients. Mentions : Passable dès 50 %, Assez bien 60, Bien 70, Très bien 80, Excellent 90.</p>';
   h += '</section>';
   h += '<section class="stack"><div class="row"><h2 class="grow">Cours du cursus</h2><a class="btn primary small" href="#nouveau-' + kid + '">Ajouter un cours</a></div>' +
@@ -968,6 +968,7 @@ function render() {
   else if (k === 's') h += vWeek(parts[1], Number(parts[2]));
   else if (k === 'e') h += vExam(parts[1]);
   else if (k === 'r') h += vReport(parts[1]);
+  else if (k === 'profil') h += vProfile();
   else h += vToday();
   app.innerHTML = (S.ready && (k === 'aujourdhui' || k === 'cursus') ? guide() : '') + h;
   $('#foot').textContent = S.ready ? (store.mode === 'db' ? 'Tes cours et tes résultats sont enregistrés dans ton espace privé et disponibles sur tous tes appareils.' : '') : '';
@@ -1099,15 +1100,27 @@ document.addEventListener('click', e => {
 function guide() {
   const tile = (href, icon, n, t, d) => '<a class="tile" ' + href + '><span>' + icon + '</span><small>Étape ' + n + '</small><b>' + t + '</b><em>' + d + '</em></a>';
   return '<section class="guide"><h2>Que veux-tu apprendre aujourd’hui ?</h2><div>' +
-    tile('href="#" data-ai', '🤖', 1, 'Choisis ton IA', 'Une seule fois, avec ta clé.') +
-    tile('href="#nk"', '🎯', 2, 'Crée ton cursus', 'Écris ce que tu veux apprendre.') +
-    tile('href="#cursus"', '📚', 3, 'Étudie et progresse', 'Leçons, interros et notes.') + '</div></section>';
+    tile('href="#" data-ai', '<svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></svg>', 1, 'Choisis ton IA', 'Une seule fois, avec ta clé.') +
+    tile('href="#nk"', '<svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>', 2, 'Crée ton cursus', 'Écris ce que tu veux apprendre.') +
+    tile('href="#cursus"', '<svg xmlns="http://www.w3.org/2000/svg" width="1.3em" height="1.3em" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></svg>', 3, 'Étudie et progresse', 'Leçons, interros et notes.') + '</div></section>';
 }
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-ai]')) return;
   e.preventDefault();
-  const b = [...document.querySelectorAll('header button')].find(x => x.textContent === 'Mon IA'); if (b) b.click();
+  const b = [...document.querySelectorAll('header button')].find(x => x.textContent.trim() === 'Mon IA'); if (b) b.click();
 });
+
+/* ---------- profil ---------- */
+function vProfile() {
+  const list = cursusList().map(K => ({ K, st: cursusStats(K) }));
+  const done = [].concat(...list.map(x => x.st.rows.filter(r => r.sc.finished).map(r => ({ r, K: x.K }))));
+  const total = list.reduce((n, x) => n + x.st.rows.length, 0), sessions = list.reduce((n, x) => n + x.st.done, 0);
+  const stat = (v, t) => '<div class="score"><span class="v">' + v + '</span><span class="label">' + t + '</span></div>';
+  return '<h1>Mon profil</h1><p class="muted">' + esc(S.email || '') + '</p><section class="card scores">' + stat(total, 'cours suivis') + stat(done.length, 'cours terminés') + stat(sessions, 'séances faites') + '</section>' +
+    '<section class="card stack"><h2>Cours terminés</h2>' + (done.length ? done.map(x => '<div class="row"><a class="grow" href="#r-' + x.r.c.cid + '">' + esc(x.r.c.title) + '</a><span class="num">' + pc(x.r.sc.final) + '</span></div>').join('') : '<p class="muted">Aucun cours terminé pour le moment.</p>') + '</section>' +
+    '<section class="card stack"><h2>Mon parcours</h2>' + (list.length ? list.map(x => '<div><a href="#k-' + x.K.kid + '"><b>' + esc(x.K.title) + '</b></a>' + bar(x.st.total ? x.st.done / x.st.total * 100 : 0) + '</div>').join('') : '<p class="muted">Crée ton premier cursus pour commencer.</p>') + '</section>';
+}
+if (window.cursusSession) window.cursusSession.then(x => { S.email = x.user.email; });
 
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => {

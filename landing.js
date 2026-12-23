@@ -3,12 +3,12 @@ window.cursusLanding = () => new Promise(done => {
   const card = (photo, ill, t, d) => '<figure><img src="' + photo + '" data-alt="' + ill + '" alt=""><figcaption><b>' + t + '</b><br>' + d + '</figcaption></figure>';
   const p = document.createElement('div'); p.id = 'landing';
   p.innerHTML = `<style>
-#landing{position:fixed;inset:0;z-index:90;overflow:auto;background:#14294a;color:#fff;font-family:system-ui,sans-serif;text-align:left}
+#landing{position:fixed;inset:0;z-index:90;overflow:auto;background:#14294a;color:#fff;font-family:Roboto,Arial,sans-serif;text-align:left}
 #landing .w{max-width:1150px;margin:auto;padding:0 24px}
 #landing nav{display:flex;align-items:center;gap:26px;padding-top:20px;padding-bottom:20px;font-weight:600}
 #landing nav strong{font-size:1.7rem;margin-right:auto}
 #landing a{color:inherit;text-decoration:none}
-#landing button{font:700 .95rem system-ui,sans-serif;padding:15px 22px;border-radius:5px;border:1px solid #fff;background:#fff;color:#14294a;cursor:pointer;transition:transform .2s}
+#landing button{font:700 .95rem Roboto,Arial,sans-serif;padding:15px 22px;border-radius:5px;border:1px solid #fff;background:#fff;color:#14294a;cursor:pointer;transition:transform .2s}
 #landing button:hover{transform:translateY(-3px)}
 #landing button.o{background:none;color:#fff}
 #landing button.g{background:#4285f4;border-color:#4285f4;color:#fff}
@@ -22,7 +22,7 @@ window.cursusLanding = () => new Promise(done => {
 #landing .tel{position:absolute;left:0;bottom:0;width:190px;border:8px solid #0b182e;border-radius:28px;padding:16px 12px;font-size:.85rem;animation:fl 6s ease-in-out infinite}
 #landing .l{padding:10px 0 10px 130px;border-bottom:1px solid #e5e9f0}
 #landing .band{background:#f4eee3;color:#14294a;text-align:center;padding:34px 0}
-#landing .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 34px;font:800 1.25rem system-ui,sans-serif}
+#landing .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 34px;font:800 1.25rem Roboto,Arial,sans-serif}
 #landing .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;padding-top:50px;padding-bottom:60px}
 #landing figure{margin:0;background:#fff;color:#14294a;border-radius:16px;padding:10px 10px 16px;text-align:center}
 #landing figure img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
@@ -35,7 +35,7 @@ window.cursusLanding = () => new Promise(done => {
 <p>Choisis un sujet : ton IA prépare un parcours, des leçons appuyées sur des références et des évaluations.</p>
 <div class="b"><button data-go="email">S’inscrire avec un e-mail</button><button class="g" data-go="google">Continuer avec Google</button></div>
 <p><small>La génération des cours utilise ta propre clé IA.</small></p></div>
-<div class="m" aria-hidden="true"><div class="win"><div class="l"><b># communication numérique</b></div><div class="l">✅ Jour 1 : Les fondamentaux</div><div class="l">✅ Jour 2 : Les publics</div><div class="l">📖 Jour 3 : La stratégie de contenu</div><div class="l">📝 Interro de la semaine</div></div>
+<div class="m" aria-hidden="true"><div class="win"><div class="l"><b># communication numérique</b></div><div class="l">Jour 1 : Les fondamentaux</div><div class="l">Jour 2 : Les publics</div><div class="l">Jour 3 : La stratégie de contenu</div><div class="l">Interro de la semaine</div></div>
 <div class="tel"><b>Interro du jour</b><p>Qu’est-ce qu’un persona ?</p><p>○ Un logiciel<br>● Un profil type du public<br>○ Un format vidéo</p></div></div></div>
 <div class="band"><p><b>QUE VEUX-TU APPRENDRE ?</b></p><div class="w chips"><span>Communication</span><span>Data</span><span>Langues</span><span>Gestion</span><span>Maîtrise de soi</span></div></div>
 <div class="w cards">` + card('photo-etude.jpg', 'ill-etude.svg', 'Étudie', 'Une leçon par jour, à ton rythme.') + card('photo-livres.jpg', 'ill-livres.svg', 'Approfondis', 'Théories, cas pratiques et exercices.') + card('photo-diplome.jpg', 'ill-diplome.svg', 'Progresse', 'Des interros, des examens et une note.') + '</div>';
