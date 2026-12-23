@@ -1,0 +1,25 @@
+:root{--bg:#f4f3ff;--accent:#5b3fe0;--soft:#ebe7ff;--line:#e4e0f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#110f22;--surface:#1b1834;--accent:#a897ff;--soft:#29224d;--line:#322d55}}
+body{font-size:16px}
+.top{background:linear-gradient(120deg,#2a1b6b,#5b3fe0 60%,#c2418f);color:#fff;border:0;border-radius:0 0 22px 22px;padding:16px 20px;margin-bottom:18px}
+.top a,.top .btn{color:#fff}.top .btn,.top nav a{background:#ffffff22;border-color:transparent;border-radius:99px}
+.top nav a[aria-current]{background:#fff;color:#2a1b6b}
+.card{border-radius:20px;box-shadow:0 8px 24px #2a1b6b14;animation:rise .5s both}
+a.card,.item{transition:transform .2s,box-shadow .2s}
+a.card:hover{transform:translateY(-5px);box-shadow:0 16px 32px #2a1b6b30}
+.item:hover{transform:translateX(4px)}
+.card.course{border-top:6px solid var(--accent)}
+.btn{border-radius:99px;transition:transform .15s,filter .15s}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn.primary{background:linear-gradient(120deg,#5b3fe0,#c2418f);border-color:transparent;color:#fff}
+h1{background:linear-gradient(90deg,#5b3fe0,#c2418f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.guide{margin:8px 0 22px}.guide h2{margin-bottom:12px;font-size:24px}
+.guide>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.tile{display:grid;gap:4px;padding:18px;border-radius:22px;color:#fff;text-decoration:none;background:linear-gradient(135deg,#5b3fe0,#7b5cf5);animation:rise .6s both;transition:transform .2s}
+.tile:nth-child(2){background:linear-gradient(135deg,#b32f7e,#e0567f);animation-delay:.12s}
+.tile:nth-child(3){background:linear-gradient(135deg,#0e7c74,#1f9e86);animation-delay:.24s}
+.tile:hover{transform:translateY(-6px) scale(1.02)}
+.tile span{font-size:38px}.tile b{font-size:19px}.tile em,.tile small{font-style:normal;opacity:.92}
+.pop{border:0;border-radius:20px;max-width:380px;padding:22px;background:var(--surface);color:var(--ink)}
+.pop input{width:100%;margin:10px 0}.pop .btn{margin:10px 8px 0 0}
+@keyframes rise{from{opacity:0;translate:0 18px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

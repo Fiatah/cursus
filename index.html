@@ -866,6 +866,7 @@ function vCursus(kid) {
   const K = getCursus(kid); if (!K) return vMissing();
   const st = cursusStats(K), mn = mention(st.score), done = st.finishedAll, ok = done && st.score >= PASS;
   let h = head(K.title, K.goal ? esc(K.goal) : '', ['#cursus', 'Mes cursus']);
+  if (st.rows.length) h += '<div class="row"><button class="btn primary" data-share="' + kid + '">🔗 Partager ce cursus</button>' + (K.shareId ? '<button class="btn small" data-unshare="' + kid + '">Arrêter le partage</button>' : '') + '</div>';
   h += '<section class="card stack">';
   if (ok) h += '<div class="notice" style="border-left-color:var(--good)"><span><b>Cursus validé.</b> Tu as terminé les ' + st.rows.length + ' cours avec la mention « ' + mn.t + ' ».</span></div>';
   else if (done) h += '<div class="notice err"><span><b>Cursus non validé.</b> La note finale est sous ' + PASS + ' %. Reprends les cours les plus faibles.</span></div>';
@@ -968,7 +969,7 @@ function render() {
   else if (k === 'e') h += vExam(parts[1]);
   else if (k === 'r') h += vReport(parts[1]);
   else h += vToday();
-  app.innerHTML = h;
+  app.innerHTML = (S.ready && (k === 'aujourdhui' || k === 'cursus') ? guide() : '') + h;
   $('#foot').textContent = S.ready ? (store.mode === 'db' ? 'Tes cours et tes résultats sont enregistrés dans ton espace privé et disponibles sur tous tes appareils.' : '') : '';
   if (k === 'nouveau' && S.ready) updatePlan();
 }
@@ -1014,6 +1015,98 @@ document.addEventListener('change', async e => {
   const c = getCourse(cid);
   if (d.tone) c.tone = v; else c.toneNote = v.trim();
   await save('c_' + cid);
+});
+
+/* ---------- partage d'un cursus ---------- */
+const SHARE_KEY = 'cursus-partage';
+{ const id = new URLSearchParams(location.search).get('partage');
+  if (id) { try { localStorage.setItem(SHARE_KEY, id); } catch (e) { /* stockage bloqué */ } history.replaceState(null, '', location.pathname + location.hash); } }
+const note = (text, link) => {
+  const d = document.createElement('dialog'); d.className = 'pop';
+  d.innerHTML = '<p>' + esc(text) + '</p>' + (link ? '<input type="text" readonly value="' + esc(link) + '">' : '') + '<button class="btn primary">Fermer</button>';
+  d.querySelector('button').onclick = () => d.remove();
+  document.body.appendChild(d); d.showModal();
+  if (link) d.querySelector('input').select();
+};
+/* Copie le contenu (cours, leçons, questions), jamais les réponses ni les notes. */
+function snapshot(kid) {
+  const K = getCursus(kid), list = courses().filter(c => c.kid === kid);
+  return { title: K.title, goal: K.goal, courses: list.map(c => ({ title: c.title, coef: c.coef, N: c.N, perWeek: c.perWeek, weights: c.weights, tone: c.tone, gen: c.gen,
+    docs: Object.values(S.docs).filter(d => d.cid === c.cid && ['d', 'w', 'e'].includes(d._t)).map(d => ({ _t: d._t, n: d.n, title: d.title, text: d.text, quiz: d.quiz })) })) };
+}
+async function share(kid) {
+  try {
+    const { sb } = await window.cursusSession, K = getCursus(kid);
+    const row = { data: snapshot(kid) }; if (K.shareId) row.id = K.shareId;
+    const { data, error } = await sb.from('shares').upsert(row).select('id').single();
+    if (error) throw error;
+    K.shareId = data.id; await save('k_' + kid); render();
+    const link = location.origin + location.pathname + '?partage=' + data.id;
+    try { await navigator.clipboard.writeText(link); } catch (e) { /* copie manuelle */ }
+    note('Envoie ce lien à la personne de ton choix. Il contient tes cours tels qu’ils sont maintenant, sans tes notes. Toute personne qui a ce lien peut les copier.', link);
+  } catch (e) { note('Le partage a échoué. Vérifie que partage.sql a bien été exécuté dans Supabase.'); }
+}
+async function unshare(kid) {
+  const { sb } = await window.cursusSession, K = getCursus(kid);
+  const { error } = await sb.from('shares').delete().eq('id', K.shareId);
+  if (error) return note('Impossible d’arrêter le partage pour le moment.');
+  delete K.shareId; await save('k_' + kid); render();
+  note('Le lien ne fonctionne plus. Les copies déjà faites restent chez leurs propriétaires.');
+}
+async function importShare(p) {
+  const str = (v, d = '') => typeof v === 'string' ? v : d, num = (v, a, b, d) => Number.isFinite(Number(v)) ? clamp(Number(v), a, b) : d;
+  const kid = await makeCursus(str(p.title, 'Cursus partagé').slice(0, 80), str(p.goal));
+  let start = todayStr(), i = 0;
+  for (const s of [].concat(p.courses || [])) {
+    const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), g = s.gen, w = s.weights || {};
+    const c = { _t: 'c', cid, kid, pos: Date.now() + i++, title: str(s.title, 'Cours'), coef: num(s.coef, 0.5, 100, 1), N: Math.round(num(s.N, 1, 45, 7)), perWeek: Math.round(num(s.perWeek, 1, 7, 5)), start,
+      weights: { d: num(w.d, 0, 100, WEIGHTS.d), w: num(w.w, 0, 100, WEIGHTS.w), e: num(w.e, 0, 100, WEIGHTS.e) }, tone: str(s.tone), createdAt: new Date().toISOString() };
+    if (g) c.gen = { level: LEVELS.includes(g.level) ? g.level : 'Débutant', topic: str(g.topic), outline: g.outline || null, ref: str(g.ref), sources: [].concat(g.sources || []).filter(x => x && /^https:/.test(x.url)) };
+    S.docs['c_' + cid] = c; await save('c_' + cid);
+    for (const d of [].concat(s.docs || [])) {
+      if (!['d', 'w', 'e'].includes(d._t)) continue;
+      const n = Math.round(num(d.n, 1, 60, 1)), id = d._t + '_' + cid + (d._t === 'e' ? '' : '_' + n), copy = { _t: d._t, cid };
+      if (d._t !== 'e') copy.n = n;
+      if (d._t === 'd') { copy.title = str(d.title, 'Jour ' + n); copy.text = str(d.text); }
+      if (Array.isArray(d.quiz) && d.quiz.every(q => q && typeof q.q === 'string' && Array.isArray(q.options))) copy.quiz = d.quiz;
+      S.docs[id] = copy; await save(id);
+    }
+    start = dayAfter(studyDates(c.start, c.N + 1, c.perWeek)[c.N]);
+  }
+  location.hash = 'k-' + kid; render();
+}
+async function offerShare() {
+  let id = ''; try { id = localStorage.getItem(SHARE_KEY) || ''; } catch (e) { /* rien */ }
+  if (!id) return;
+  const { sb } = await window.cursusSession;
+  const { data, error } = await sb.rpc('get_share', { share_id: id });
+  const forget = () => { try { localStorage.removeItem(SHARE_KEY); } catch (e) { /* rien */ } };
+  if (error) return note('Impossible d’ouvrir ce partage pour le moment. Recharge la page pour réessayer.');
+  if (!data) { forget(); return note('Ce lien de partage n’existe plus.'); }
+  const d = document.createElement('dialog'); d.className = 'pop';
+  d.innerHTML = '<h2>On te partage un cursus</h2><p><b>' + esc(data.title) + '</b> · ' + [].concat(data.courses || []).length + ' cours</p><button class="btn primary">Ajouter à mes cursus</button><button class="btn">Non merci</button>';
+  const [yes, no] = d.querySelectorAll('button');
+  yes.onclick = async () => { d.remove(); forget(); await importShare(data); };
+  no.onclick = () => { d.remove(); forget(); };
+  document.body.appendChild(d); d.showModal();
+}
+const waitShare = setInterval(() => { if (S.ready && window.cursusSession) { clearInterval(waitShare); offerShare(); } }, 300);
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-share]'), b = e.target.closest('[data-unshare]');
+  if (a) share(a.dataset.share); else if (b) unshare(b.dataset.unshare);
+});
+/* ---------- guide d'accueil ---------- */
+function guide() {
+  const tile = (href, icon, n, t, d) => '<a class="tile" ' + href + '><span>' + icon + '</span><small>Étape ' + n + '</small><b>' + t + '</b><em>' + d + '</em></a>';
+  return '<section class="guide"><h2>Que veux-tu apprendre aujourd’hui ?</h2><div>' +
+    tile('href="#" data-ai', '🤖', 1, 'Choisis ton IA', 'Une seule fois, avec ta clé.') +
+    tile('href="#nk"', '🎯', 2, 'Crée ton cursus', 'Écris ce que tu veux apprendre.') +
+    tile('href="#cursus"', '📚', 3, 'Étudie et progresse', 'Leçons, interros et notes.') + '</div></section>';
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-ai]')) return;
+  e.preventDefault();
+  const b = [...document.querySelectorAll('header button')].find(x => x.textContent === 'Mon IA'); if (b) b.click();
 });
 
 /* ---------- événements ---------- */
@@ -1119,5 +1212,6 @@ document.addEventListener('drop', e => { const d = e.target.closest('#drop'); if
 })();
 </script>
 
+<link rel="stylesheet" href="theme.css">
 <script src="install.js"></script>
 </body></html>

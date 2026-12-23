@@ -67,6 +67,7 @@ async function login() {
   return { sb, user };
 }
 const session = login();
+window.cursusSession = session;
 const AI = {
   gemini: { name: 'Gemini (Google)', note: 'Offre gratuite, sans carte bancaire, avec des limites. En gratuit, Google peut utiliser tes textes : n’y mets rien de confidentiel.', url: 'https://aistudio.google.com/apikey',
     steps: ['Ouvre le site et connecte-toi avec ton compte Google.', 'Clique sur « Create API key ».', 'Copie la clé et colle-la ci-dessous.'] },
