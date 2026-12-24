@@ -1124,24 +1124,41 @@ function vProfile() {
 if (window.cursusSession) window.cursusSession.then(x => { S.email = x.user.email; });
 
 /* ---------- outils de lecture : écoute, surlignage, définition ---------- */
-let picked = null, chosen = -1, voice = { key: '', list: [], i: 0, on: false, rate: 1 };
+let picked = null, chosen = -1, voice = { key: '', list: [], i: 0, on: false, rate: 1, name: '' };
+const player = new Audio();
+const ICON = {play: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>',pause: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg>',stop: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="18" height="18" x="3" y="3" rx="2" /></svg>',voice: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></svg>',mark: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg>',unmark: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" /><path d="m5.082 11.09 8.828 8.828" /></svg>',define: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /><path d="m8 13 4-7 4 7" /><path d="M9.1 11h5.7" /></svg>',rephrase: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M13 21h8" /><path d="m15 5 4 4" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></svg>'};
+
+const NATURAL = { Aoede: 'Naturelle, féminine 1', Kore: 'Naturelle, féminine 2', Charon: 'Naturelle, masculine 1', Puck: 'Naturelle, masculine 2' };
+const STYLE = { 'Très simple, pas à pas': ['lentement et clairement', .9], 'Conversation chaleureuse': ['d’une voix chaleureuse et naturelle', 1], 'Coach motivant': ['avec énergie et enthousiasme', 1.08], 'Académique et rigoureux': ['posément, comme un professeur', .95], 'Raconté avec des histoires': ['comme un conteur', .97], 'Direct et concis': ['d’un ton net et direct', 1.05] };
+const style = () => { const c = getCourse(voice.key.split('_')[1]); return STYLE[c && c.tone] || ['calmement et clairement', 1]; };
+const deviceVoices = () => speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('fr'))
+  .sort((a, b) => /natural|neural|enhanced|premium|google|online/i.test(b.name) - /natural|neural|enhanced|premium|google|online/i.test(a.name)).slice(0, 4);
 const lessonEl = () => document.querySelector('article.lesson');
 const dayKey = a => 'd_' + a.dataset.cid + '_' + a.dataset.n;
+function wrap(a, s, e, set) {
+  const walk = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), hits = [];
+  let pos = 0, node;
+  while ((node = walk.nextNode())) {
+    const from = Math.max(s - pos, 0), to = Math.min(e - pos, node.length);
+    if (from < to && node.data.slice(from, to).trim()) hits.push([node, from, to]);
+    pos += node.length;
+  }
+  return hits.map(([n, from, to]) => { const r = document.createRange(); r.setStart(n, from); r.setEnd(n, to); const m = document.createElement('mark'); set(m); r.surroundContents(m); return m; });
+}
+const letter = i => String.fromCharCode(65 + i % 26) + (i >= 26 ? Math.floor(i / 26) : '');
 function paint(a) {
-  const d = S.docs[dayKey(a)]; if (!d || !d.marks) return;
-  d.marks.forEach((m, i) => {
-    if (a.textContent.slice(m.s, m.e) !== m.t) return;
-    const walk = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), hits = [];
-    let pos = 0, node;
-    while ((node = walk.nextNode())) {
-      const from = Math.max(m.s - pos, 0), to = Math.min(m.e - pos, node.length);
-      if (from < to && node.data.slice(from, to).trim()) hits.push([node, from, to]);
-      pos += node.length;
-    }
-    for (const [n, from, to] of hits) {
-      const r = document.createRange(); r.setStart(n, from); r.setEnd(n, to);
-      const mark = document.createElement('mark'); mark.dataset.mark = i; r.surroundContents(mark);
-    }
+  const d = S.docs[dayKey(a)]; if (!d) return;
+  (d.marks || []).forEach((m, i) => { if (a.textContent.slice(m.s, m.e) === m.t) wrap(a, m.s, m.e, el => { el.dataset.mark = i; }); });
+  const notes = (d.notes || []).filter(x => a.textContent.slice(x.s, x.e) === x.t);
+  if (!notes.length) return;
+  const box = document.createElement('div'), side = document.createElement('aside'); box.className = 'study';
+  a.before(box); box.append(a, side);
+  notes.sort((x, y) => x.s - y.s).forEach((x, i) => {
+    const hits = wrap(a, x.s, x.e, el => { el.className = 'ref'; el.dataset.ref = i; });
+    if (hits[0]) hits[0].dataset.letter = letter(i);
+    const p = document.createElement('div'); p.className = 'postit'; p.dataset.note = i;
+    p.innerHTML = '<b>' + letter(i) + '</b><button data-del="' + d.notes.indexOf(x) + '" aria-label="Supprimer la note">×</button><p></p>';
+    p.querySelector('p').textContent = x.r; side.appendChild(p);
   });
 }
 function studyTools() {
@@ -1152,32 +1169,54 @@ function studyTools() {
   if (!a) return;
   paint(a);
   const bar = document.createElement('div'); bar.className = 'tools';
-  bar.innerHTML = ('speechSynthesis' in window ? '<button class="btn" data-tool="play">Écouter</button><button class="btn" data-tool="stop">Arrêter</button><select data-rate aria-label="Vitesse de lecture"><option value="0.8">Lent</option><option value="1" selected>Normal</option><option value="1.25">Rapide</option></select>' : '') +
-    '<button class="btn" data-tool="mark">Surligner</button><button class="btn" data-tool="define">Définition</button><button class="btn" data-tool="unmark" hidden>Retirer le surlignage</button><span class="small" role="status"></span>';
-  a.before(bar);
-  if (voice.on) bar.querySelector('[data-tool="play"]').textContent = 'Pause';
+  const btn = (tool, icon, label) => '<button data-tool="' + tool + '" title="' + label + '" aria-label="' + label + '">' + icon + '</button>';
+  const list = 'speechSynthesis' in window ? deviceVoices() : [];
+  const options = (window.cursusHasNatural && window.cursusHasNatural() ? Object.entries(NATURAL).map(([v, t]) => ['g:' + v, t]) : []).concat([['', 'Voix de l’appareil']], list.map(v => [v.name, v.name]));
+  bar.innerHTML = btn('play', ICON.play, 'Écouter') + btn('stop', ICON.stop, 'Arrêter') +
+    '<details><summary title="Voix et vitesse" aria-label="Voix et vitesse">' + ICON.voice + '</summary><div><label>Voix<select data-voice>' + options.map(([v, t]) => '<option value="' + esc(v) + '"' + (v === voice.name ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label>' +
+    '<label>Vitesse<select data-rate>' + [[.8, 'Lente'], [1, 'Normale'], [1.25, 'Rapide']].map(([v, t]) => '<option value="' + v + '"' + (v === voice.rate ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label></div></details>' +
+    btn('mark', ICON.mark, 'Surligner') + btn('define', ICON.define, 'Définition') + btn('rephrase', ICON.rephrase, 'Reformuler') +
+    '<button data-tool="unmark" title="Retirer le surlignage" aria-label="Retirer le surlignage" hidden>' + ICON.unmark + '</button><span class="small" role="status"></span>';
+  (a.closest('.study') || a).before(bar);
+  if (voice.on) icon('pause');
 }
 const say = t => { const s = document.querySelector('.tools [role="status"]'); if (s) s.textContent = t; };
+function icon(name) { const b = document.querySelector('[data-tool="play"]'); if (b) b.innerHTML = ICON[name]; }
 function stopVoice(keep) {
-  voice.on = false; if (!keep) voice.i = 0;
-  speechSynthesis.cancel();
-  const b = document.querySelector('[data-tool="play"]'); if (b) b.textContent = keep ? 'Reprendre' : 'Écouter';
+  voice.on = false; voice.run = (voice.run || 0) + 1; if (!keep) voice.i = 0;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  player.pause(); icon('play');
 }
-function speak() {
+async function speak() {
   if (!voice.on) return;
   if (voice.i >= voice.list.length) return stopVoice();
-  const u = new SpeechSynthesisUtterance(voice.list[voice.i]); u.lang = 'fr-FR'; u.rate = voice.rate;
-  const fr = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('fr')); if (fr) u.voice = fr;
-  const mine = voice.list;
-  u.onend = () => { if (voice.on && voice.list === mine) { voice.i++; speak(); } };
-  u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') { stopVoice(); say('La lecture audio n’a pas pu démarrer sur cet appareil.'); } };
-  voice.u = u;
-  speechSynthesis.speak(u);
+  const run = voice.run, next = () => { if (voice.on && voice.run === run) { voice.i++; speak(); } };
+  const text = voice.list[voice.i], [how, pace] = style();
+  if (voice.name.startsWith('g:')) {
+    try {
+      say('Préparation de la voix…');
+      const url = await window.cursusNatural(text, voice.name.slice(2), how);
+      if (voice.run !== run) return;
+      say(''); player.src = url; player.playbackRate = voice.rate; player.onended = next; await player.play();
+    } catch (e) {
+      if (voice.run !== run) return;
+      stopVoice(true); say(e.name === 'NotAllowedError' ? 'La voix est prête : touche à nouveau Écouter.' : 'Voix naturelle indisponible (quota ou réseau). Choisis une voix de l’appareil.');
+    }
+    return;
+  }
+  if (!('speechSynthesis' in window)) return say('Lecture non disponible sur cet appareil.');
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = voice.rate * pace;
+  const v = deviceVoices().find(x => x.name === voice.name) || deviceVoices()[0]; if (v) u.voice = v;
+  u.onend = next;
+  u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') { stopVoice(); say('La lecture n’a pas pu démarrer sur cet appareil.'); } };
+  voice.u = u; speechSynthesis.speak(u);
 }
-/* Phrases courtes : certains navigateurs coupent les longues lectures. */
+/* Voix naturelle : de grands blocs (moins de demandes). Voix de l'appareil : des phrases courtes. */
 function chunks(a) {
   const blocks = [...a.querySelectorAll('h1,h2,h3,h4,p,li,pre,tr')].filter(el => !el.parentElement.closest('li,tr'));
-  return blocks.flatMap(el => (el.textContent.match(/[^.!?]+[.!?]*\s*/g) || []).flatMap(s => s.match(/.{1,180}(\s|$)|.{1,180}/g) || [])).filter(s => s.trim());
+  const parts = blocks.flatMap(el => (el.textContent.match(/[^.!?]+[.!?]*\s*/g) || []).flatMap(s => s.match(/.{1,180}(\s|$)|.{1,180}/g) || [])).filter(s => s.trim());
+  if (!voice.name.startsWith('g:')) return parts;
+  return parts.reduce((all, s) => { if (all.length && all[all.length - 1].length + s.length < 1500) all[all.length - 1] += ' ' + s; else all.push(s); return all; }, []);
 }
 document.addEventListener('selectionchange', () => {
   const a = lessonEl(), sel = getSelection();
@@ -1190,46 +1229,88 @@ document.addEventListener('selectionchange', () => {
   const block = r.startContainer.parentElement.closest('p,li,td,h2,h3') || a;
   picked = { s, e: s + t.length, t, context: block.textContent.slice(0, 900) };
 });
-async function define(a) {
-  const term = picked.t.trim(), c = getCourse(a.dataset.cid);
-  if (term.length > 200) return say('Sélectionne un mot ou une courte expression.');
-  const d = document.createElement('dialog'), ctl = new AbortController(); d.className = 'pop';
-  d.innerHTML = '<h2></h2><p style="white-space:pre-wrap"><span class="spin"></span> Recherche de la définition…</p><p class="small muted">Définition rédigée par l’IA : elle peut se tromper.</p><button class="btn primary">Fermer</button>';
-  d.querySelector('h2').textContent = term;
-  d.querySelector('button').onclick = () => d.close();
-  d.onclose = () => { ctl.abort(); d.remove(); };
-  document.body.appendChild(d); d.showModal();
-  const out = d.querySelector('p');
+function popup(title, note) {
+  const d = document.createElement('dialog'); d.className = 'pop';
+  d.innerHTML = '<h2></h2><p style="white-space:pre-wrap"><span class="spin"></span> Un instant…</p><p class="small muted">' + note + '</p><button class="btn primary">Fermer</button>';
+  d.querySelector('h2').textContent = title;
+  d.querySelector('button').onclick = () => d.close(); d.onclose = () => d.remove();
+  document.body.appendChild(d); d.showModal(); return d;
+}
+/* Définition gratuite : Wiktionnaire, sinon Wikipédia. Aucune IA. */
+async function define() {
+  const term = picked.t.trim().replace(/[.,;:!?]+$/, '');
+  if (term.length > 80) return say('Sélectionne un mot ou une courte expression.');
+  const d = popup(term, ''), out = d.querySelector('p'), foot = d.querySelectorAll('p')[1];
+  const get = async (host, q) => Object.values(((await (await fetch('https://' + host + '/w/api.php?action=query&format=json&origin=*&prop=extracts&explaintext=1&' + q)).json()).query || {}).pages || {})[0];
+  const link = (href, t) => '<a target="_blank" rel="noopener" href="' + href + '">' + t + '</a>';
+  let text = '', source = '';
   try {
-    if (!S.sample) throw new Error('L’IA n’est pas disponible.');
-    const r = await S.sample('Définis en français « ' + term + ' » dans le sens qu’il a dans le cours « ' + c.title + ' ». Passage où il apparaît : « ' + picked.context + ' ». Réponds en texte simple, sans Markdown, en 80 mots au maximum : une définition claire puis un exemple concret. Si le sens est incertain, dis-le.', { signal: ctl.signal });
-    out.textContent = String(r.text || '').trim();
-  } catch (e) { out.textContent = e.message && e.message !== e.code ? e.message : 'La définition n’a pas pu être obtenue. Réessaie dans un instant.'; }
+    const w = await get('fr.wiktionary.org', 'redirects=1&titles=' + encodeURIComponent(term.toLowerCase()));
+    const fr = ((w && w.extract) || '').split(/^== /m).find(x => x.startsWith('Français')) || '';
+    const lines = fr.split('\n').map(x => x.trim()), at = lines.findIndex(x => x.includes('\\'));
+    if (at >= 0) { const rest = lines.slice(at + 1).filter(Boolean), end = rest.findIndex(x => x.startsWith('=')); text = rest.slice(0, end < 0 ? 4 : Math.min(end, 4)).join('\n'); source = link('https://fr.wiktionary.org/wiki/' + encodeURIComponent(w.title), 'Wiktionnaire'); }
+    if (!text) {
+      const p = await get('fr.wikipedia.org', 'exintro=1&exsentences=3&generator=search&gsrlimit=1&gsrsearch=' + encodeURIComponent(term));
+      if (p && p.extract) { text = p.title + ' : ' + p.extract; source = link('https://fr.wikipedia.org/wiki/' + encodeURIComponent(p.title), 'Wikipédia'); }
+    }
+  } catch (e) { /* réseau */ }
+  out.textContent = text || 'Aucune définition trouvée ici.';
+  foot.innerHTML = (source ? 'Source : ' + source + ' · ' : '') + link('https://www.google.com/search?q=' + encodeURIComponent('définition ' + term), 'Chercher sur Google');
+}
+async function rephrase(a) {
+  const sel = picked, key = dayKey(a);
+  if (sel.t.length > 1500) return say('Sélectionne un passage plus court.');
+  if (!S.sample) return say('L’IA n’est pas disponible.');
+  say('Reformulation en cours…');
+  try {
+    const c = getCourse(a.dataset.cid);
+    const r = await S.sample('Reformule en français, plus simplement et sans ajouter d’information, ce passage du cours « ' + c.title + ' ». Ton : ' + (c.tone || TONES[0]) + '. Réponds uniquement par la reformulation, en texte simple.\n\nPassage : ' + sel.t);
+    const d = S.docs[key];
+    d.notes = (d.notes || []).filter(x => x.e <= sel.s || x.s >= sel.e).concat({ s: sel.s, e: sel.e, t: sel.t, r: String(r.text || '').trim() });
+    await save(key); render();
+  } catch (e) { say(e.message && e.message !== e.code ? e.message : 'La reformulation a échoué. Réessaie dans un instant.'); }
 }
 document.addEventListener('click', async e => {
   const a = lessonEl(); if (!a) return;
+  const d = S.docs[dayKey(a)], del = e.target.closest('[data-del]');
+  if (del) { d.notes.splice(Number(del.dataset.del), 1); render(); return save(dayKey(a)); }
+  const ref = e.target.closest('.postit, mark.ref');
+  if (ref) {
+    const i = ref.dataset.note ?? ref.dataset.ref;
+    document.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
+    const hits = document.querySelectorAll('[data-ref="' + i + '"], [data-note="' + i + '"]');
+    hits.forEach(x => x.classList.add('on'));
+    const other = [...hits].find(x => x !== ref && x.matches(ref.matches('.postit') ? 'mark' : '.postit'));
+    if (other) other.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
   const mark = e.target.closest('mark[data-mark]'), undo = document.querySelector('[data-tool="unmark"]');
   if (mark && undo) { chosen = Number(mark.dataset.mark); undo.hidden = false; return; }
   const b = e.target.closest('[data-tool]'); if (!b) return;
-  const tool = b.dataset.tool, d = S.docs[dayKey(a)];
+  const tool = b.dataset.tool;
   if (tool === 'play') {
     if (voice.on) return stopVoice(true);
     if (voice.key !== dayKey(a)) voice = { ...voice, key: dayKey(a), i: 0 };
-    voice.list = chunks(a); voice.on = true; b.textContent = 'Pause'; speechSynthesis.cancel(); speak();
+    voice.list = chunks(a); voice.on = true; voice.run = (voice.run || 0) + 1; icon('pause');
+    if (voice.name.startsWith('g:')) { player.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQAAAAA='; player.play().catch(() => {}); }
+    else if ('speechSynthesis' in window) speechSynthesis.cancel();
+    speak();
   } else if (tool === 'stop') stopVoice();
   else if (tool === 'unmark') { d.marks.splice(chosen, 1); render(); await save(dayKey(a)); }
   else if (!picked) say('Sélectionne d’abord un mot ou un passage dans la leçon.');
-  else if (tool === 'define') define(a);
+  else if (tool === 'define') define();
+  else if (tool === 'rephrase') rephrase(a);
   else {
-    d.marks = (d.marks || []).filter(m => m.e <= picked.s || m.s >= picked.e);
-    d.marks.push({ s: picked.s, e: picked.e, t: picked.t });
+    d.marks = (d.marks || []).filter(m => m.e <= picked.s || m.s >= picked.e).concat({ s: picked.s, e: picked.e, t: picked.t });
     getSelection().removeAllRanges(); render(); await save(dayKey(a));
   }
 });
 document.addEventListener('change', e => {
-  if (!e.target.matches('[data-rate]')) return;
-  voice.rate = Number(e.target.value);
-  if (voice.on) { voice.list = voice.list.slice(); speechSynthesis.cancel(); speak(); }
+  const t = e.target;
+  if (t.matches('[data-rate]')) voice.rate = Number(t.value);
+  else if (t.matches('[data-voice]')) { voice.name = t.value; voice.key = ''; }
+  else return;
+  if (voice.on) stopVoice(voice.key !== '');
 });
 addEventListener('hashchange', () => { if (voice.on) stopVoice(); });
 addEventListener('pagehide', () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); });

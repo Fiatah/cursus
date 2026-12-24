@@ -75,6 +75,32 @@ async function login() {
   return { sb, user };
 }
 const session = login();
+/* Voix naturelle : synthèse vocale Gemini, avec la clé Gemini de la personne. */
+let uid = '';
+session.then(x => { uid = x.user.id; });
+const geminiKey = () => { try { return localStorage.getItem('cursus-key-gemini-' + uid) || ''; } catch (e) { return ''; } };
+const spoken = new Map();
+window.cursusHasNatural = () => !!geminiKey();
+window.cursusNatural = async (text, voiceName, how) => {
+  const id = voiceName + '|' + how + '|' + text;
+  if (spoken.has(id)) return spoken.get(id);
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': geminiKey() },
+    body: JSON.stringify({ contents: [{ parts: [{ text: 'Lis ce texte en français ' + how + ' : ' + text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } })
+  });
+  if (!res.ok) throw fail('tts');
+  const part = (await res.json()).candidates[0].content.parts.find(p => p.inlineData).inlineData;
+  let bytes = Uint8Array.from(atob(part.data), ch => ch.charCodeAt(0));
+  if (!/wav|mp3|mpeg|ogg/.test(part.mimeType)) {
+    const rate = Number((/rate=(\d+)/.exec(part.mimeType) || [])[1]) || 24000, head = new DataView(new ArrayBuffer(44));
+    const str = (at, v) => [...v].forEach((ch, i) => head.setUint8(at + i, ch.charCodeAt(0)));
+    str(0, 'RIFF'); head.setUint32(4, 36 + bytes.length, true); str(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+    head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); str(36, 'data'); head.setUint32(40, bytes.length, true);
+    bytes = new Blob([head, bytes]);
+  }
+  const url = URL.createObjectURL(new Blob([bytes], { type: /mp3|mpeg/.test(part.mimeType) ? 'audio/mpeg' : /ogg/.test(part.mimeType) ? 'audio/ogg' : 'audio/wav' }));
+  spoken.set(id, url); return url;
+};
 window.cursusSession = session;
 const AI = {
   gemini: { name: 'Gemini (Google)', note: 'Offre gratuite, sans carte bancaire, avec des limites. En gratuit, Google peut utiliser tes textes : n’y mets rien de confidentiel.', url: 'https://aistudio.google.com/apikey',
