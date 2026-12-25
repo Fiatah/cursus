@@ -181,7 +181,9 @@ details summary { cursor: pointer; font-weight: 600; }
     <nav aria-label="Navigation principale" id="nav">
       <a href="#accueil" data-r="accueil">Accueil</a>
       <a href="#aujourdhui" data-r="aujourdhui">Aujourd'hui</a>
-      <a href="#cursus" data-r="cursus">Mes cursus</a>
+      <a href="#cursus" data-r="cursus">Cursus</a>
+      <a href="#interros" data-r="interros">Interros</a>
+      <a href="#revision" data-r="revision">Révision</a>
     </nav>
     <a class="btn primary" href="#nouveau">Ajouter un cours</a>
   </header>
@@ -275,16 +277,31 @@ const weekDoc = (cid, w) => S.docs['w_' + cid + '_' + w];
 const examDoc = cid => S.docs['e_' + cid];
 
 /* ---------- planning ---------- */
-function isStudyDay(d, p) { const w = d.getDay(); if (p >= 7) return true; if (p === 6) return w !== 0; return w >= 1 && w <= 5; }
+function isStudyDay(d, p) { const w = d.getDay(); if (Array.isArray(p)) return p.includes(w); if (p >= 7) return true; if (p === 6) return w !== 0; return w >= 1 && w <= 5; }
 function studyDates(start, count, p) {
   const d = parseYmd(start), out = [];
   while (out.length < count) { if (isStudyDay(d, p)) out.push(ymd(d)); d.setDate(d.getDate() + 1); }
   return out;
 }
-const weekCount = c => Math.ceil(c.N / c.perWeek);
-const weekRange = (c, w) => { const a = (w - 1) * c.perWeek + 1; return [a, Math.min(c.N, w * c.perWeek)]; };
+const weekCount = c => Math.ceil(c.N / 5);
+const weekRange = (c, w) => { const a = (w - 1) * 5 + 1; return [a, Math.min(c.N, w * 5)]; };
+const daysOf = c => { const K = getCursus(c.kid), p = S.docs.prefs; return (K && K.days && K.days.length && K.days) || (p && p.days && p.days.length && p.days) || c.perWeek; };
+const dayPicker = (who, sel) => '<fieldset class="days"><legend>Mes jours d’étude</legend>' + [[1,'Lun'],[2,'Mar'],[3,'Mer'],[4,'Jeu'],[5,'Ven'],[6,'Sam'],[0,'Dim']].map(([v, t]) => '<label><input type="checkbox" data-days="' + who + '" value="' + v + '"' + ((sel || []).includes(v) ? ' checked' : '') + '>' + t + '</label>').join('') + '</fieldset>';
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.days) {
+    const v = [...document.querySelectorAll('[data-days="' + t.dataset.days + '"]:checked')].map(x => Number(x.value));
+    if (t.dataset.days === 'new') { S.kdraft.days = v; return; }
+    S.docs.prefs = { _t: 'p', days: v }; await save('prefs'); render();
+  }
+  if (t.dataset.cover && t.files[0]) {
+    const img = await createImageBitmap(t.files[0]), k = Math.min(1, 480 / img.width), cv = document.createElement('canvas');
+    cv.width = img.width * k; cv.height = img.height * k; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    getCourse(t.dataset.cover).img = cv.toDataURL('image/jpeg', .7); await save('c_' + t.dataset.cover); render();
+  }
+});
 function slotsOf(c) {
-  const dates = studyDates(c.start, c.N + 1, c.perWeek), out = [], today = todayStr();
+  const dates = studyDates(c.start, c.N + 1, daysOf(c)), out = [], today = todayStr();
   const W = weekCount(c);
   const mk = (s) => {
     s.done = !!(s.doc && s.doc.attempt);
@@ -295,9 +312,9 @@ function slotsOf(c) {
     const [a, b] = weekRange(c, w);
     for (let n = a; n <= b; n++) {
       const doc = dayDoc(c.cid, n);
-      out.push(mk({ type: 'day', n, w, date: dates[n - 1], doc, id: 'd_' + c.cid + '_' + n, href: '#j-' + c.cid + '-' + n, title: 'Jour ' + n + ' · ' + (doc ? doc.title : ''), sub: 'Leçon et interro du jour (' + Q_DAY + ' questions)', course: c }));
+      out.push(mk({ type: 'day', n, w, date: dates[n - 1], doc, id: 'd_' + c.cid + '_' + n, href: '#j-' + c.cid + '-' + n, title: 'Jour ' + n + (doc && doc.title ? ' · ' + doc.title : ''), sub: 'Leçon et interro du jour (' + Q_DAY + ' questions)', course: c }));
     }
-    out.push(mk({ type: 'week', n: w, w, date: dates[b - 1], doc: weekDoc(c.cid, w), id: 'w_' + c.cid + '_' + w, href: '#s-' + c.cid + '-' + w, title: 'Interro de la semaine ' + w, sub: 'Jours ' + a + ' à ' + b + ' (' + Q_WEEK + ' questions)', course: c }));
+    out.push(mk({ type: 'week', n: w, w, date: dates[b - 1], doc: weekDoc(c.cid, w), id: 'w_' + c.cid + '_' + w, href: '#s-' + c.cid + '-' + w, title: 'Interrogation générale ' + w, sub: 'Séances ' + a + ' à ' + b + ' (' + Q_WEEK + ' questions)', course: c }));
   }
   out.push(mk({ type: 'exam', n: 0, w: W + 1, date: dates[c.N], doc: examDoc(c.cid), id: 'e_' + c.cid, href: '#e-' + c.cid, title: 'Examen final', sub: 'Tout le cours (environ ' + Q_EXAM + ' questions)', course: c }));
   return out;
@@ -330,7 +347,7 @@ function cursusStats(K) {
 }
 async function makeCursus(title, goal) {
   const kid = Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
-  S.docs['k_' + kid] = { _t: 'k', kid, title, goal: goal || '', createdAt: new Date().toISOString() };
+  S.docs['k_' + kid] = { _t: 'k', kid, title, goal: goal || '', createdAt: new Date().toISOString(), days: (S.kdraft && S.kdraft.days) || null };
   await save('k_' + kid);
   return kid;
 }
@@ -519,7 +536,7 @@ async function prepareQuiz(kind, id) {
       setBusy('L’IA prépare l\'interro du jour…', ctl);
       doc.quiz = await genQuestions(clip(doc.text, 24000), Q_DAY, 'interro du jour sur « ' + doc.title + ' »', ctl);
     } else if (kind === 'week') {
-      setBusy('L’IA prépare l\'interro de la semaine…', ctl);
+      setBusy('L’IA prépare l\'interrogation générale…', ctl);
       doc.quiz = await genQuestions(weekText(c, doc.n, 24000), Q_WEEK, 'interro hebdomadaire couvrant plusieurs jours du cours', ctl);
     } else {
       const W = weekCount(c), per = clamp(Math.ceil(Q_EXAM / W), 3, 8);
@@ -717,32 +734,49 @@ function chart(items) {
 }
 
 /* ---------- vues ---------- */
+const cover = c => { if (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(c.img || '')) return 'background-image:url(' + c.img + ')'; const h = [...c.title].reduce((n, x) => n + x.charCodeAt(0), 0) % 360; return 'background-image:linear-gradient(135deg,hsl(' + h + ' 45% 30%),#14294a)'; };
+const openSlots = () => [].concat(...courses().map(c => progressOf(c).slots)).filter(s => !s.done).sort((a, b) => a.date < b.date ? -1 : 1);
+const card = (s, extra) => '<a class="scard" href="' + s.href + '"><i style="' + cover(s.course) + '"></i><span><b>' + esc(s.title) + '</b><small>' + esc(s.course.title) + ' · ' + extra + '</small></span></a>';
 function vHome() {
-  const all = [].concat(...courses().map(c => progressOf(c).slots)).filter(s => !s.done).sort((a, b) => a.date < b.date ? -1 : 1);
-  const today = todayStr(), due = all.filter(s => s.date <= today), next = due[0] || all[0];
-  const quiz = due.find(s => /^#[se]-/.test(s.href)), n = cursusList().length;
+  const all = openSlots(), today = todayStr(), seen = new Set();
+  let list = all.filter(s => s.type === 'day' && s.date <= today && !seen.has(s.course.cid) && seen.add(s.course.cid));
+  if (!list.length) list = all.slice(0, 1);
   const tile = (cls, href, t, d) => '<a class="htile ' + cls + '" href="' + href + '"><b>' + t + '</b><span>' + d + '</span></a>';
-  return '<div class="poster"><b>Une compétence<br>de plus.<br>Chez toi.</b></div><div class="home">' +
-    (next ? tile('main', next.href, esc(next.title), esc(next.course.title) + (next.date < today ? ' · en retard' : next.date > today ? ' · ' + fmtDate(next.date) : ' · aujourd’hui'))
-      : tile('main', '#nouveau', 'Commencer', 'Crée ton premier cours')) +
-    tile('', '#aujourdhui', 'Aujourd’hui', due.length ? due.length + ' à faire' : 'À jour') +
-    tile('', '#cursus', 'Mes cursus', n + ' cursus') +
-    tile('gold', quiz ? quiz.href : '#aujourdhui', 'Interros', quiz ? '1 à passer' : 'Aucune en attente') +
-    tile('', '#nouveau', 'Créer', 'Avec l’IA ou un fichier') + '</div>';
+  const slides = list.map(s => '<a class="slide" href="#aujourdhui" style="' + cover(s.course) + '"><span><b>' + esc(s.title) + '</b><small>' + esc(s.course.title) + (s.date < today ? ' · en retard' : s.date > today ? ' · ' + fmtDate(s.date) : '') + '</small></span></a>').join('');
+  return '<div class="homewrap"><div class="poster"><b>Une compétence de plus. Chez toi.</b></div>' + (slides ? '<div class="slider">' + slides + '</div>' : '<a class="htile main" href="#nouveau"><b>Commencer</b><span>Crée ton premier cours</span></a>') +
+    '<div class="home">' + tile('', '#cursus', 'Mes cursus', cursusList().length + ' cursus') + tile('gold', '#interros', 'Interros', 'Toutes mes interrogations') + tile('', '#revision', 'Révision', 'Ce que j’ai marqué') + tile('', '#nouveau', 'Créer', 'IA ou fichier') + '</div></div>';
+}
+setInterval(() => {
+  const el = document.querySelector('.slider');
+  if (!el || el.children.length < 2 || el.matches(':hover') || Date.now() - (S.touched || 0) < 8000 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 5;
+  el.scrollTo({ left: end ? 0 : el.scrollLeft + el.clientWidth, behavior: 'smooth' });
+}, 4000);
+document.addEventListener('pointerdown', e => { if (e.target.closest('.slider')) S.touched = Date.now(); });
+function vInterros() {
+  const today = todayStr();
+  return head('Interros', 'Les cadenas s’ouvrent au fil des séances.') + (courses().map(c => {
+    const slots = progressOf(c).slots, days = slots.filter(x => x.type === 'day');
+    return '<h2>' + esc(c.title) + '</h2>' + slots.map(s => {
+      const open = s.done || (s.type === 'day' ? s.date <= today && s.doc && s.doc.text : days.filter(d => s.type === 'exam' || d.w === s.w).every(d => d.done));
+      return open ? card(s, s.done ? pc(s.doc.attempt.score) + ' · revoir' : 'à passer') : '<div class="scard locked"><i>🔒</i><span><b>' + esc(s.title) + '</b><small>Pas encore disponible</small></span></div>';
+    }).join('');
+  }).join('') || '<p>Aucune interrogation pour l’instant.</p>');
+}
+function vRevision(cid) {
+  const marked = c => { const out = []; for (let n = 1; n <= c.N; n++) { const d = dayDoc(c.cid, n); if (d && ((d.marks || []).length || (d.notes || []).length)) out.push({ n, d }); } return out; };
+  const c = cid && getCourse(cid);
+  if (!c) return head('Révision', 'Tes cours en cours.') + (courses().filter(x => !scoresOf(x).finished).map(x => '<a class="scard" href="#revision-' + x.cid + '"><i style="' + cover(x) + '"></i><span><b>' + esc(x.title) + '</b><small>' + marked(x).reduce((n, m) => n + (m.d.marks || []).length + (m.d.notes || []).length, 0) + ' passages marqués</small></span></a>').join('') || '<p>Aucun cours en cours.</p>');
+  return head(c.title, 'Relis, puis teste-toi.', ['#revision', 'Révision']) + (marked(c).map(m => '<section class="card stack"><h2><a href="#j-' + c.cid + '-' + m.n + '">' + esc(m.d.title || 'Jour ' + m.n) + '</a></h2>' +
+    (m.d.marks || []).map(x => '<p><mark>' + esc(x.t) + '</mark></p>').join('') + (m.d.notes || []).map(x => '<p><b>' + esc(x.t) + '</b><br>' + esc(x.r) + '</p>').join('') + '</section>').join('') || '<p>Surligne ou fais expliquer un passage dans une leçon : il apparaîtra ici.</p>') +
+    '<h2>Interrogations générales</h2>' + progressOf(c).slots.filter(s => s.type === 'week').map(s => s.done || progressOf(c).slots.filter(d => d.type === 'day' && d.w === s.w).every(d => d.done) ? card(s, s.done ? 'revoir' : 'à passer') : '<div class="scard locked"><i>🔒</i><span><b>' + esc(s.title) + '</b><small>Après les séances prévues</small></span></div>').join('');
 }
 function vToday() {
-  const cs = courses().filter(c => !scoresOf(c).finished || true), today = todayStr();
-  if (!cs.length) return vEmpty();
-  const all = [].concat(...cs.map(c => progressOf(c).slots)).filter(s => !s.done);
-  const due = all.filter(s => s.date <= today).sort((a, b) => a.date < b.date ? -1 : 1);
-  const upcoming = all.filter(s => s.date > today).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 5);
-  const finals = cs.map(c => scoresOf(c).final).filter(v => v !== null);
-  const doneAll = [].concat(...cs.map(c => progressOf(c).slots)).filter(s => s.done).length;
-  let h = head('Aujourd\'hui', esc(fmtLong(new Date())));
-  h += '<section class="stack"><h2>À faire</h2>' + (due.length ? '<div class="list">' + due.map(s => slotRow(s, true)).join('') + '</div>' : '<div class="card"><p>Rien à rendre aujourd\'hui. ' + (upcoming.length ? 'La prochaine séance est le ' + esc(fmtDate(upcoming[0].date)) + '.' : 'Tous tes cours sont à jour.') + '</p></div>') + '</section>';
-  if (upcoming.length) h += '<section class="stack"><h2>Prochainement</h2><div class="list">' + upcoming.map(s => slotRow(s, true)).join('') + '</div></section>';
-  h += '<section class="card row"><div class="grow"><span class="label">Moyenne actuelle</span><div class="big num">' + pc(finals.length ? mean(finals) : null) + '</div></div><div class="grow"><span class="label">Séances terminées</span><div class="big num">' + doneAll + '</div></div><div class="grow"><span class="label">Cours</span><div class="big num">' + cs.length + '</div></div></section>';
-  return h;
+  if (!courses().length) return vEmpty();
+  const today = todayStr(), all = openSlots(), due = all.filter(s => s.date <= today), next = all.filter(s => s.date > today).slice(0, 5);
+  const finals = courses().map(c => scoresOf(c).final).filter(v => v !== null);
+  return head('Aujourd\'hui', esc(fmtLong(new Date()))) + '<h2>À faire</h2>' + (due.map(s => card(s, s.date < today ? 'en retard' : 'aujourd’hui')).join('') || '<p>Tu es à jour.</p>') +
+    (next.length ? '<h2>Prochainement</h2>' + next.map(s => card(s, fmtDate(s.date))).join('') : '') + (finals.length ? '<p class="muted">Moyenne actuelle : ' + pc(mean(finals)) + '</p>' : '');
 }
 function vEmpty() {
   return head('Apprends une formation complète, jour après jour', 'Crée un cursus, ajoute-y tes cours, et Cursus te programme les interros et calcule ta note finale avec mention.') +
@@ -755,7 +789,7 @@ function vCursusList() {
   const ks = cursusList();
   if (!ks.length) return vEmpty();
   return head('Mes cursus', 'Un cursus regroupe plusieurs cours en une seule note, avec une mention à la fin.') +
-    '<div class="grid">' + ks.map(K => {
+    '<div class="cursus">' + ks.map(K => {
       const st = cursusStats(K), mn = mention(st.score), pr = st.total ? st.done / st.total * 100 : 0;
       return '<a class="card course" href="#k-' + K.kid + '"><div class="row"><span class="chip"><span class="num">' + st.rows.length + '</span> cours</span>' + (st.finishedAll ? '<span class="chip good">Terminé</span>' : '') + '</div><h3>' + esc(K.title) + '</h3>' + bar(pr) +
         '<div class="row small muted"><span class="num">' + st.finishedCount + '/' + st.rows.length + '</span><span>cours terminés</span><span style="margin-left:auto">' + (st.score !== null ? '<b class="num" style="color:var(--ink)">' + pc(st.score) + '</b> ' + (mn ? '<span class="chip ' + mn.k + '">' + (st.finishedAll ? '' : 'Provisoire · ') + mn.t + '</span>' : '') : 'Pas encore noté') + '</span></div></a>';
@@ -766,7 +800,7 @@ function vNewCursus() {
   return head('Nouveau cursus', 'Une formation complète : plusieurs cours regroupés en une seule note, avec une mention à la fin.', ['#cursus', 'Mes cursus']) +
     '<section class="card stack"><div class="field"><label for="k-title">Nom du cursus</label><input type="text" id="k-title" maxlength="80" value="' + esc(D.title) + '" placeholder="Cursus data analyst"></div>' +
     '<div class="field"><label for="k-goal">Objectif (facultatif)</label><input type="text" id="k-goal" maxlength="160" value="' + esc(D.goal) + '" placeholder="Devenir un meilleur data analyst"></div>' +
-    '<div class="row"><button class="btn primary" id="k-create" data-act="createCursus"' + (D.title.trim() ? '' : ' disabled') + '>Créer le cursus</button></div></section>';
+    dayPicker('new', D.days) + '<div class="row"><button class="btn primary" id="k-create" data-act="createCursus"' + (D.title.trim() ? '' : ' disabled') + '>Créer le cursus</button></div></section>';
 }
 function vCourse(cid) {
   const c = getCourse(cid); if (!c) return vMissing();
@@ -807,9 +841,9 @@ function vWeek(cid, w) {
   const id = 'w_' + cid + '_' + w, [a, b] = weekRange(c, w), back = ['#c-' + cid, c.title];
   if (!S.docs[id]) S.docs[id] = { _t: 'w', cid, n: w };
   const d = S.docs[id];
-  if (S.Q && S.Q.id === id) return vQuiz(S.Q, 'Interro de la semaine ' + w, back);
-  if (S.review === id && d.attempt) return vResult(d, 'Interro de la semaine ' + w, back, 'week', id);
-  let h = head('Interro de la semaine ' + w, 'Jours ' + a + ' à ' + b + ' · ' + esc(c.title), back) + noClaudeNote();
+  if (S.Q && S.Q.id === id) return vQuiz(S.Q, 'Interrogation générale ' + w, back);
+  if (S.review === id && d.attempt) return vResult(d, 'Interrogation générale ' + w, back, 'week', id);
+  let h = head('Interrogation générale ' + w, 'Séances ' + a + ' à ' + b + ' · ' + esc(c.title), back) + noClaudeNote();
   const missing = []; for (let n = a; n <= b; n++) if (!(dayDoc(cid, n).attempt)) missing.push(n);
   h += '<section class="card stack"><p>' + Q_WEEK + ' questions qui couvrent toute la semaine. Elle compte pour ' + c.weights.w + ' % de la note ; seule la première tentative est comptée.</p>' + (missing.length && !d.attempt ? '<p class="small muted">Interros du jour non faites : jour ' + missing.join(', ') + '. Tu peux tout de même commencer.</p>' : '') +
     (d.attempt ? '<b>Résultat : <span class="num">' + pc(d.attempt.score) + '</span></b><div class="row"><button class="btn" data-act="review" data-id="' + id + '">Revoir les corrections</button><button class="btn" data-act="startQuiz" data-kind="week" data-id="' + id + '" data-practice="1">S\'entraîner</button></div>' : '<div class="row"><button class="btn primary" data-act="startQuiz" data-kind="week" data-id="' + id + '">Commencer l\'interro</button></div>') + '</section>';
@@ -975,18 +1009,20 @@ function render() {
   if (store.mode !== 'db' && S.ready) h += '<div class="notice"><span>Ton espace en ligne n\'est pas joignable ici. ' + (store.mode === 'local' ? 'Les données restent dans ce navigateur.' : 'Les données seront perdues à la fermeture de la page.') + '</span></div>';
   if (!S.ready) h += '<div class="busy"><span class="spin"></span><span>Chargement de ton espace…</span></div>';
   else if (k === 'accueil') h += vHome();
+  else if (k === 'interros') h += vInterros();
+  else if (k === 'revision') h += vRevision(parts[1]);
   else if (k === 'nouveau') h += vNew(parts[1]);
   else if (k === 'nk') h += vNewCursus();
   else if (k === 'cursus' || k === 'cours' || k === 'bilan') h += vCursusList();
   else if (k === 'k') h += vCursus(parts[1]);
-  else if (k === 'c') h += vCourse(parts[1]);
+  else if (k === 'c') h += (getCourse(parts[1]) ? '<label class="btn small">Changer la couverture<input type="file" accept="image/*" data-cover="' + parts[1] + '" hidden></label>' : '') + vCourse(parts[1]);
   else if (k === 'j') h += vDay(parts[1], Number(parts[2]));
   else if (k === 's') h += vWeek(parts[1], Number(parts[2]));
   else if (k === 'e') h += vExam(parts[1]);
   else if (k === 'r') h += vReport(parts[1]);
   else if (k === 'profil') h += vProfile();
   else h += vToday();
-  app.innerHTML = (S.ready && (k === 'aujourdhui' || k === 'cursus') ? guide() : '') + h;
+  app.innerHTML = (S.ready && (k === 'aujourdhui' || k === 'cursus') && !courses().length ? guide() : '') + h;
   studyTools();
   $('#foot').textContent = S.ready ? (store.mode === 'db' ? 'Tes cours et tes résultats sont enregistrés dans ton espace privé et disponibles sur tous tes appareils.' : '') : '';
   if (k === 'nouveau' && S.ready) updatePlan();
@@ -1133,7 +1169,7 @@ function vProfile() {
   const done = [].concat(...list.map(x => x.st.rows.filter(r => r.sc.finished).map(r => ({ r, K: x.K }))));
   const total = list.reduce((n, x) => n + x.st.rows.length, 0), sessions = list.reduce((n, x) => n + x.st.done, 0);
   const stat = (v, t) => '<div class="score"><span class="v">' + v + '</span><span class="label">' + t + '</span></div>';
-  return '<h1>Mon profil</h1><p class="muted">' + esc(S.email || '') + '</p><section class="card scores">' + stat(total, 'cours suivis') + stat(done.length, 'cours terminés') + stat(sessions, 'séances faites') + '</section>' +
+  return dayPicker('me', (S.docs.prefs || {}).days) + '<h1>Mon profil</h1><p class="muted">' + esc(S.email || '') + '</p><section class="card scores">' + stat(total, 'cours suivis') + stat(done.length, 'cours terminés') + stat(sessions, 'séances faites') + '</section>' +
     '<section class="card stack"><h2>Cours terminés</h2>' + (done.length ? done.map(x => '<div class="row"><a class="grow" href="#r-' + x.r.c.cid + '">' + esc(x.r.c.title) + '</a><span class="num">' + pc(x.r.sc.final) + '</span></div>').join('') : '<p class="muted">Aucun cours terminé pour le moment.</p>') + '</section>' +
     '<section class="card stack"><h2>Mon parcours</h2>' + (list.length ? list.map(x => '<div><a href="#k-' + x.K.kid + '"><b>' + esc(x.K.title) + '</b></a>' + bar(x.st.total ? x.st.done / x.st.total * 100 : 0) + '</div>').join('') : '<p class="muted">Crée ton premier cursus pour commencer.</p>') + '</section>';
 }
