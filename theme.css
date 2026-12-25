@@ -36,3 +36,24 @@ a.card,.item,.tile{transition:box-shadow .2s,translate .2s}a.card:hover,.tile:ho
 .postit.on{outline:3px solid var(--accent)}.postit button{position:absolute;right:4px;top:4px;border:0;background:none;font-size:18px;color:#444;cursor:pointer}
 .postit p{margin:4px 0 0}
 @media (min-width:1150px){.study{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:14px}.study aside{margin-top:0}}
+
+/* Accueil en tuiles */
+.poster{background:#f2b441;color:#14294a;border-radius:18px;padding:18px;margin-bottom:10px;font-size:1.5rem;line-height:1.15;background-image:radial-gradient(circle at 100% 0,#14294a 0 70px,transparent 71px)}
+.home{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.htile{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:120px;padding:16px;border-radius:14px;background:#eee7da;color:#14294a;text-decoration:none}
+.htile b{font-size:1.15rem;overflow-wrap:anywhere}
+.htile.main{grid-column:1/-1;min-height:170px;background:#14294a;color:#fff;border:1px solid #3a4d70}
+.htile.main b{font-size:1.8rem;line-height:1.15}
+.htile.gold{background:#f2b441}
+
+/* Téléphone : menu en bas, rien ne dépasse */
+@media (max-width:700px){
+  .wrap{padding:12px 14px calc(90px + env(safe-area-inset-bottom));max-width:100%;box-sizing:border-box}
+  header.top{flex-wrap:wrap;gap:8px}
+  header.top .btn.primary{display:none}
+  #nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #ddd5c4}
+  #nav a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;color:#14294a}
+  #nav a[aria-current]{background:#14294a;color:#fff;border-radius:12px}
+  #app input,#app select,#app textarea{max-width:100%;font-size:16px}
+  #app .row{flex-wrap:wrap}
+}

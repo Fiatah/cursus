@@ -1,4 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1f3a5f"></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1f3a5f"></head><body>
 <title>Cursus</title>
 <meta name="claude:search" content="Site d'auto-formation en français. On dépose un manuel ou un cours (texte, Word, PDF), il le découpe en jours d'étude, programme des interrogations quotidiennes et hebdomadaires, un examen final, calcule des pourcentages et produit un rapport par cours et un bilan global pour un objectif comme devenir data analyst. Carnet de révision, planificateur d'études, quiz.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -176,8 +177,9 @@ details summary { cursor: pointer; font-weight: 600; }
 
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="#aujourdhui"><i aria-hidden="true"></i>Cursus</a>
+    <a class="brand" href="#accueil"><i aria-hidden="true"></i>Cursus</a>
     <nav aria-label="Navigation principale" id="nav">
+      <a href="#accueil" data-r="accueil">Accueil</a>
       <a href="#aujourdhui" data-r="aujourdhui">Aujourd'hui</a>
       <a href="#cursus" data-r="cursus">Mes cursus</a>
     </nav>
@@ -715,6 +717,19 @@ function chart(items) {
 }
 
 /* ---------- vues ---------- */
+function vHome() {
+  const all = [].concat(...courses().map(c => progressOf(c).slots)).filter(s => !s.done).sort((a, b) => a.date < b.date ? -1 : 1);
+  const today = todayStr(), due = all.filter(s => s.date <= today), next = due[0] || all[0];
+  const quiz = due.find(s => /^#[se]-/.test(s.href)), n = cursusList().length;
+  const tile = (cls, href, t, d) => '<a class="htile ' + cls + '" href="' + href + '"><b>' + t + '</b><span>' + d + '</span></a>';
+  return '<div class="poster"><b>Une compétence<br>de plus.<br>Chez toi.</b></div><div class="home">' +
+    (next ? tile('main', next.href, esc(next.title), esc(next.course.title) + (next.date < today ? ' · en retard' : next.date > today ? ' · ' + fmtDate(next.date) : ' · aujourd’hui'))
+      : tile('main', '#nouveau', 'Commencer', 'Crée ton premier cours')) +
+    tile('', '#aujourdhui', 'Aujourd’hui', due.length ? due.length + ' à faire' : 'À jour') +
+    tile('', '#cursus', 'Mes cursus', n + ' cursus') +
+    tile('gold', quiz ? quiz.href : '#aujourdhui', 'Interros', quiz ? '1 à passer' : 'Aucune en attente') +
+    tile('', '#nouveau', 'Créer', 'Avec l’IA ou un fichier') + '</div>';
+}
 function vToday() {
   const cs = courses().filter(c => !scoresOf(c).finished || true), today = todayStr();
   if (!cs.length) return vEmpty();
@@ -952,13 +967,14 @@ async function createCourse(textOverride, titleOverride, kidOverride, Nov) {
 /* ---------- routage et rendu ---------- */
 function render() {
   const app = $('#app'); if (!app) return;
-  const r = (location.hash || '#aujourdhui').slice(1), parts = r.split('-'), k = parts[0];
+  const r = (location.hash || '#accueil').slice(1), parts = r.split('-'), k = parts[0];
   document.querySelectorAll('#nav a').forEach(a => { if (a.dataset.r === (['c', 'j', 's', 'e', 'r', 'k', 'nouveau', 'nk', 'cours', 'bilan'].includes(k) ? 'cursus' : k)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   let h = '';
   if (S.busy) h += '<div class="busy" role="status"><span class="spin"></span><span class="grow">' + esc(S.busy.msg) + (S.busy.ctl ? '<br><span class="small muted">Cela peut prendre une minute.</span>' : '') + '</span>' + (S.busy.ctl ? '<button class="btn small" data-act="cancelBusy">Annuler</button>' : '') + '</div>';
   if (S.err) h += '<div class="notice err" role="alert"><span>' + esc(S.err) + '</span><button class="btn small" data-act="dismissErr">Fermer</button></div>';
   if (store.mode !== 'db' && S.ready) h += '<div class="notice"><span>Ton espace en ligne n\'est pas joignable ici. ' + (store.mode === 'local' ? 'Les données restent dans ce navigateur.' : 'Les données seront perdues à la fermeture de la page.') + '</span></div>';
   if (!S.ready) h += '<div class="busy"><span class="spin"></span><span>Chargement de ton espace…</span></div>';
+  else if (k === 'accueil') h += vHome();
   else if (k === 'nouveau') h += vNew(parts[1]);
   else if (k === 'nk') h += vNewCursus();
   else if (k === 'cursus' || k === 'cours' || k === 'bilan') h += vCursusList();
