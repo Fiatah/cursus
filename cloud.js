@@ -186,7 +186,7 @@ function request(ai, key, prompt, o) {
     sources: d => (d.output || []).flatMap(x => x.content || []).flatMap(x => x.annotations || []).map(a => ({ url: a.url, title: a.title }))
   };
   if (ai === 'gemini') return {
-    url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+    url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
     headers: { ...json, 'x-goog-api-key': key },
     body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 16000 }, ...(o.webSearch ? { tools: [{ google_search: {} }] } : {}) },
     sources: d => ((((d.candidates || [])[0] || {}).groundingMetadata || {}).groundingChunks || []).map(c => ({ url: c.web && c.web.uri, title: c.web && c.web.title })),
@@ -210,6 +210,7 @@ function request(ai, key, prompt, o) {
 
 async function sample(prompt, o = {}) {
   const { ai, key } = await current();
+    if (ai === 'gemini' && o.webSearch) o = { ...o, webSearch: false };
   if (!key) { settings(); throw fail('no_key', 'Choisis ton IA et ajoute ta clé, puis relance.'); }
   const r = request(ai, key, prompt, o);
   for (let attempt = 0; ; attempt++) {
@@ -229,7 +230,7 @@ async function sample(prompt, o = {}) {
     // Recherche web refusée (offre ou quota) : on continue sans, et aucune source ne sera affichée.
     if (o.webSearch && [400, 403, 404, 429].includes(res.status)) return sample(prompt, { ...o, webSearch: false });
     const busy = res.status === 429 || res.status >= 500;
-    if (busy && attempt < 3) { await wait(Math.min(Number(res.headers.get('retry-after')) || 15 * (attempt + 1), 90), o.signal); continue; }
+    if (busy && attempt < 1) { await wait(Math.min(Number(res.headers.get('retry-after')) || 5, 10), o.signal); continue; }
     if (busy) throw fail('rate_limited');
     const detail = (out.error && out.error.message) || res.status;
     if (res.status === 401 || res.status === 403) throw fail('bad_key', 'Clé refusée. Vérifie-la avec le bouton « Mon IA ».');

@@ -487,7 +487,7 @@ async function readFileText(file) {
 /* ---------- l’IA : questions et rapports ---------- */
 const ERR = {
   not_granted: "L'accès à l’IA a été refusé pour cette page. Autorise-le pour générer des questions et des rapports.",
-  rate_limited: "Trop de demandes ou limite d'usage atteinte. Réessaie dans quelques minutes.",
+  rate_limited: "Limite de l’IA atteinte. Tout ce qui est déjà créé reste disponible. Réessaie plus tard (parfois demain).",
   invalid_json: "La réponse de l’IA était incomplète. Relance l'action.",
   empty_completion: "L’IA n'a rien produit. Relance l'action.",
   prompt_too_large: 'Le texte à analyser est trop long.',
@@ -607,7 +607,7 @@ const hasText = (c, a, b) => { for (let n = a; n <= b; n++) { const d = dayDoc(c
 function manualState(c) { let have = 0; for (let n = 1; n <= c.N; n++) { const d = dayDoc(c.cid, n); if (d && d.text) have++; } return { have, total: c.N, complete: have === c.N }; }
 function manualBanner(c) {
   const m = manualState(c); if (m.complete) return '';
-  return '<div class="notice"><span><b>Manuel à rédiger.</b> ' + m.have + ' leçon' + (m.have > 1 ? 's' : '') + ' prête' + (m.have > 1 ? 's' : '') + ' sur ' + m.total + '. L’IA écrit une leçon par jour d\'étude, environ une minute chacune.</span><button class="btn primary small" data-act="writeManual" data-id="' + c.cid + '"' + (S.sample === null ? ' disabled' : '') + '>' + (m.have ? 'Reprendre la rédaction' : 'Rédiger le manuel avec l\'IA') + '</button></div>';
+  return '<div class="notice"><span><b>Manuel à rédiger.</b> ' + m.have + ' leçon' + (m.have > 1 ? 's' : '') + ' prête' + (m.have > 1 ? 's' : '') + ' sur ' + m.total + '. L’IA écrit une leçon par jour d\'étude, environ une minute chacune.</span><button class="btn primary small" data-act="writeManual" data-id="' + c.cid + '"' + (S.sample === null ? ' disabled' : '') + '>' + 'Rédiger la prochaine leçon' + '</button></div>';
 }
 const dayAfter = d => { const x = parseYmd(d); x.setDate(x.getDate() + 1); return ymd(x); };
 function nextStart(kid) {
@@ -652,7 +652,7 @@ async function createPlanCourses() {
   }
   S.plan = null; S.busy = null; render();
 }
-async function writeManualCore(cid, ctl) {
+async function writeManualCore(cid, ctl, only) {
   const c = getCourse(cid); if (!c) return;
   if (!S.sample) throw { code: 'no_sample' };
   c.gen = c.gen || { level: 'Débutant', topic: c.title, outline: null };
@@ -682,19 +682,24 @@ async function writeManualCore(cid, ctl) {
   const plan = c.gen.outline.map((o, i) => (i + 1) + '. ' + o.title).join('\n');
   for (let n = 1; n <= c.N; n++) {
     const d = dayDoc(cid, n); if (!d || d.text) continue;
+    if (only && n !== only) continue;
+    only = n;
     setBusy('« ' + c.title + ' » : rédaction du jour ' + n + ' sur ' + c.N + '…', ctl);
     const o = c.gen.outline[n - 1];
-    const res = await S.sample('Tu es un professeur expérimenté. Rédige la leçon du jour ' + n + ' sur ' + c.N + ' du cours « ' + c.title + ' » (niveau ' + levelOf(c) + ', ton demandé : ' + (c.tone || TONES[0]) + (c.toneNote ? ' ; consigne de l\'apprenant sur le style : ' + c.toneNote : '') + '. Adapte le style à ce ton sans réduire la rigueur ; objectif de l\'apprenant : ' + goal + ').\n\nProgramme de référence :\n' + (c.gen.ref || '') + '\n\nPlan complet du cours :\n' + plan + '\n\nCette leçon : « ' + o.title + ' ». Points à couvrir : ' + (o.points.join(' ; ') || 'selon le plan') + '.\n\n' +
+    const res = await S.sample(/débutant|simple/i.test(levelOf(c)) ? 'Tu es un professeur patient. Écris en français la leçon du jour ' + n + ' du cours « ' + c.title + ' » pour un débutant. Titre du jour : ' + o.title + '. 700 à 900 mots au total, une seule idée principale, des mots simples, chaque terme technique expliqué. D’abord un exemple concret, puis un petit essai à faire, puis l’explication. Termine par 2 exercices avec corrigé. Histoire et théorie seulement en une courte section « Pour aller plus loin ». N’invente aucune source.' : 'Tu es un professeur expérimenté. Rédige la leçon du jour ' + n + ' sur ' + c.N + ' du cours « ' + c.title + ' » (niveau ' + levelOf(c) + ', ton demandé : ' + (c.tone || TONES[0]) + (c.toneNote ? ' ; consigne de l\'apprenant sur le style : ' + c.toneNote : '') + '. Adapte le style à ce ton sans réduire la rigueur ; objectif de l\'apprenant : ' + goal + ').\n\nProgramme de référence :\n' + (c.gen.ref || '') + '\n\nPlan complet du cours :\n' + plan + '\n\nCette leçon : « ' + o.title + ' ». Points à couvrir : ' + (o.points.join(' ; ') || 'selon le plan') + '.\n\n' +
       'Format : Markdown en français. Commence par le titre « # ' + o.title + ' ». Entre 1800 et 2500 mots, au niveau d’un étudiant à l’université. Présente les théories et leurs limites, les méthodes, une étude de cas, puis des exercices avec leurs corrigés. Explique clairement, donne les définitions utiles, un exemple concret pas à pas (avec formules ou code si pertinent), les erreurs fréquentes, puis termine par « ## À retenir » avec 4 à 6 puces. Ne répète pas le contenu des autres jours, n\'écris ni introduction générale ni conclusion du cours, et ne parle pas de toi. Réponds uniquement avec la leçon.', { signal: ctl.signal });
     const text = String(res.text || '').trim();
     if (text.length < 300) throw { code: 'empty_completion' };
     const src = (c.gen.sources || []).map(x => '- ' + String(x.title || x.url).replace(/[\[\]]/g, '') + ' : ' + x.url).join('\n');
     d.text = n > 1 ? text : text + '\n\n## Sources consultées\n' + (src || 'Aucune source web vérifiée : ce cours repose sur les connaissances de l’IA.'); d.title = o.title; await save('d_' + cid + '_' + n);
+    await prepareQuiz('day', 'd_' + cid + '_' + n); // 3. l'interro avec la leçon
+    break;
   }
 }
-async function writeManuals(cids) {
+const nextDay = cid => { const c = getCourse(cid); for (let n = 1; c && n <= c.N; n++) { const d = dayDoc(cid, n); if (d && !d.text) return n; } return 0; };
+async function writeManuals(cids, only) {
   const ctl = new AbortController(); S.err = '';
-  try { for (const cid of cids) await writeManualCore(cid, ctl); } catch (e) { showErr(e); }
+  try { for (const cid of cids) await writeManualCore(cid, ctl, only || nextDay(cid)); } catch (e) { showErr(e); }
   clearBusy(); render();
 }
 async function createAICourse() {
@@ -843,7 +848,7 @@ function vDay(cid, n) {
   if (S.review === id && d.attempt) return vResult(d, 'Interro du jour ' + n, ['#j-' + cid + '-' + n, 'Revenir à la leçon'], 'day', id);
   const mins = Math.max(1, round(words(d.text) / 200));
   let h = head('Jour ' + n + ' · ' + d.title, esc(c.title) + ' · ' + esc(fmtDate(date)) + ' · lecture ' + mins + ' min', ['#c-' + cid, c.title]);
-  h += noClaudeNote() + (d.text ? '<article class="card lesson" data-cid="' + cid + '" data-n="' + n + '">' + md(d.text) + '</article>' : '<div class="card stack"><p>Cette leçon n\'est pas encore rédigée.</p><div class="row"><button class="btn primary" data-act="writeManual" data-id="' + cid + '"' + (S.sample === null ? ' disabled' : '') + '>Rédiger le manuel avec l\'IA</button></div></div>');
+  h += noClaudeNote() + (d.text ? '<article class="card lesson" data-cid="' + cid + '" data-n="' + n + '">' + md(d.text) + '</article>' : '<div class="card stack"><p>Cette leçon n\'est pas encore rédigée.</p><div class="row"><button class="btn primary" data-act="writeManual" data-id="' + cid + '"' + (S.sample === null ? ' disabled' : '') + '>Rédiger cette leçon</button></div></div>');
   h += '<section class="card row"><div class="grow">' + (d.attempt ? '<b>Interro du jour : <span class="num">' + pc(d.attempt.score) + '</span></b><div class="small muted">' + d.attempt.correct + ' bonnes réponses sur ' + d.attempt.total + '</div>' : '<b>Leçon terminée ?</b><div class="small muted">L\'interro du jour compte pour ' + c.weights.d + ' % de la note.</div>') + '</div>' +
     (d.attempt ? '<button class="btn" data-act="review" data-id="' + id + '">Revoir les corrections</button><button class="btn" data-act="startQuiz" data-kind="day" data-id="' + id + '" data-practice="1">S\'entraîner</button>' : '<button class="btn primary" data-act="startQuiz" data-kind="day" data-id="' + id + '"' + (d.text ? '' : ' disabled') + '>Passer l\'interro du jour</button>') + '</section>';
   return h;
@@ -1357,14 +1362,15 @@ async function rephrase(a) {
   const sel = picked, key = dayKey(a);
   if (sel.t.length > 1500) return say('Sélectionne un passage plus court.');
   if (!S.sample) return say('L’IA n’est pas disponible.');
+  const seen = Object.values(S.docs).flatMap(x => x.notes || []).find(x => x.t === sel.t && x.r);
   say('Reformulation en cours…');
   try {
     const c = getCourse(a.dataset.cid);
-    const r = await S.sample('Reformule en français, plus simplement et sans ajouter d’information, ce passage du cours « ' + c.title + ' ». Ton : ' + (c.tone || TONES[0]) + '. Réponds uniquement par la reformulation, en texte simple.\n\nPassage : ' + sel.t);
+    const r = seen ? { text: seen.r } : await S.sample('Reformule en français, plus simplement et sans ajouter d’information, ce passage du cours « ' + c.title + ' ». Ton : ' + (c.tone || TONES[0]) + '. Réponds uniquement par la reformulation, en texte simple.\n\nPassage : ' + sel.t);
     const d = S.docs[key];
     d.notes = (d.notes || []).filter(x => x.e <= sel.s || x.s >= sel.e).concat({ s: sel.s, e: sel.e, t: sel.t, r: String(r.text || '').trim() });
     await save(key); render();
-  } catch (e) { say(e.message && e.message !== e.code ? e.message : 'La reformulation a échoué. Réessaie dans un instant.'); }
+  } catch (e) { say(e.code === 'rate_limited' ? ERR.rate_limited : e.message && e.message !== e.code ? e.message : 'La reformulation a échoué. Réessaie dans un instant.'); }
 }
 document.addEventListener('click', async e => {
   const a = lessonEl(); if (!a) return;
@@ -1432,7 +1438,7 @@ document.addEventListener('click', async e => {
   else if (act === 'genPlan') genPlan(id);
   else if (act === 'cancelPlan') { S.plan = null; render(); }
   else if (act === 'createPlan') createPlanCourses();
-  else if (act === 'writeManual') writeManuals([id]);
+  else if (act === 'writeManual') writeManuals([id], Number((location.hash.match(/^#j-.+-(\d+)$/) || [])[1]) || 0);
   else if (act === 'writeAll') writeManuals(courses().filter(c => c.kid === id && !manualState(c).complete).map(c => c.cid));
   else if (act === 'createAI') createAICourse();
   else if (act === 'cancelDel') { S.confirmDel = null; render(); }
