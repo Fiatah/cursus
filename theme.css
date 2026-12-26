@@ -72,3 +72,24 @@ a.card,.item,.tile{transition:box-shadow .2s,translate .2s}a.card:hover,.tile:ho
 .cursus .card{background:#eee7da;color:#14294a;border:0;border-radius:14px}.cursus .card *:not(.chip){color:#14294a}.cursus h3{font-size:1rem}
 .days{display:flex;flex-wrap:wrap;gap:10px;border:0;padding:0}.days label{display:flex;gap:4px;align-items:center;min-height:36px}
 @media (max-width:700px){#nav a{font-size:12px;padding:0 2px}}
+
+/* Même style sur toutes les pages */
+main{gap:12px;padding-top:14px}
+main .head h1,main h1{font-size:1.3rem}main h2{font-size:1.05rem}main h3{font-size:.95rem}
+main .card,main .list,main .guide .tile{border-radius:14px;border-color:transparent}
+main .card:not(.lesson):not(.busy){background:#eee7da;color:#14294a}
+main .card:not(.lesson) :is(h2,h3,b,p,label,legend,summary,.muted,.label,.v,a:not(.btn,.scard)){color:#14294a}
+main .list .item{margin:6px 0;border:0;border-radius:12px;background:#eee7da;color:#14294a}main .list .item *:not(.chip){color:#14294a}main .list{background:none}
+main .btn{border-radius:22px;min-height:40px}main .btn.primary{background:#14294a;border-color:#14294a;color:#fff}
+main input:not([type=checkbox]),main select,main textarea{border-radius:12px;min-height:44px}
+.scard{margin:0 0 8px}
+.lesson [hidden],main>section[hidden]{display:none!important}
+.lesson{border-radius:18px;font-size:1.02rem;line-height:1.6;overflow-wrap:anywhere}.lesson pre,.lesson table{display:block;overflow-x:auto;max-width:100%}
+.pager{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.postit .nav{display:none}
+.postit button[data-go]{position:static;padding:6px 18px}
+@media (max-width:1149px){
+  .postit{display:none}
+  .postit.on{display:block;position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:60;background:#14294a;color:#fff;border-radius:16px;max-height:40vh;overflow:auto;outline:0}
+  .postit.on button{color:#fff}.postit.on .nav{display:flex;justify-content:flex-end}
+}
